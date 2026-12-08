@@ -569,7 +569,7 @@ It defines:
 - Acceptance criteria
 - Development roadmap
 
-See [`docs/SRS.md`](docs/SRS.md) for the consolidated requirements.
+See [`SRS.md`](SRS.md) for the consolidated requirements.
 
 Implementation-specific documentation and architecture decisions will be added as the project evolves.
 

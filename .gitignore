@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+logs/
+
+# Test output
+coverage/
+test-results/
+playwright-report/
+blob-report/
+
+# Generated Prisma client
+backend/generated/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
