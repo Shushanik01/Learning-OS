@@ -275,18 +275,18 @@ The following technologies define the approved initial engineering direction.
 |---|---|
 | PostgreSQL | Relational database |
 | Cloudflare R2 | Object and file storage |
-| S3-compatible API | Storage provider integration |
+| S3-compatible API | Storage integration, using the AWS SDK S3 client with the R2 endpoint |
 
 ### Infrastructure & DevOps
 
 | Technology | Purpose |
 |---|---|
 | GitHub | Source control |
-| GitHub Actions | CI/CD automation |
-| Cloudflare Pages | Frontend hosting |
-| Northflank | Backend hosting |
-| Neon | Managed PostgreSQL |
-| Cloudflare R2 | User files and backup storage |
+| GitHub Actions (free allowance) | CI/CD automation |
+| Vercel Hobby or Cloudflare Pages (free tier) | Frontend hosting |
+| Vercel Hobby (preferred, under evaluation) | Backend hosting |
+| Neon Free | Managed PostgreSQL |
+| Cloudflare R2 (free allowance) | User files and backup storage |
 
 The technology stack may evolve as implementation progresses. UI component libraries and other supporting tools will be selected based on compatibility, accessibility, maintenance, and licensing.
 
@@ -377,8 +377,12 @@ Cloudflare R2 is the selected initial object-storage provider.
 - Supported formats: PDF, DOC, DOCX
 - Separate storage boundaries for user documents and backup archives
 - No automatic expiration of user-uploaded documents
+- Object keys and file metadata stored in PostgreSQL
+- Storage and operation usage monitored against the free allowance
 
 The backend will use a storage abstraction over the S3-compatible API to avoid coupling business logic directly to one storage provider.
+
+**Open question:** Vercel Functions accept request bodies of up to 4.5 MB, so a 25 MB file cannot be uploaded through a Vercel-hosted backend. See [Open Technical Questions](#open-technical-questions).
 
 ---
 
@@ -445,20 +449,24 @@ Additional requirements:
 
 The backup and recovery process must restore database records and associated files to the same recovery point.
 
+Database backups are independent of Neon: its managed recovery must not be the only way to restore data. How scheduled and catch-up backups will run on serverless hosting, and whether this retention fits the free storage allowance, are still [open](#open-technical-questions).
+
 ---
 
 ## Deployment
 
-The approved initial hosting architecture is:
+The initial hosting direction is:
 
 | Component | Provider |
 |---|---|
-| Frontend | Cloudflare Pages |
-| Backend | Northflank |
-| Database | Neon |
-| Object Storage | Cloudflare R2 |
+| Frontend | Vercel Hobby or Cloudflare Pages (free tier), not yet chosen |
+| Backend | Vercel Hobby, preferred if compatible with NestJS requirements and serverless limits |
+| Database | Neon PostgreSQL Free |
+| Object Storage | Cloudflare R2 (free allowance) |
 | Source Control | GitHub |
-| CI/CD | GitHub Actions |
+| CI/CD | GitHub Actions (free allowance) |
+
+The backend should stay provider-independent where possible. It must not depend on a continuously running process: the study timer is calculated from stored timestamps.
 
 ### Deployment Flow
 
@@ -474,9 +482,9 @@ Developer
     +--------------------+
     |                    |
     v                    v
-Cloudflare Pages      Northflank
-(React + Vite)        (NestJS API)
-                         |
+Vercel or             Vercel Functions
+Cloudflare Pages      (NestJS API)
+(React + Vite)           |
                   +------+------+
                   |             |
                   v             v
@@ -486,7 +494,30 @@ Cloudflare Pages      Northflank
 
 The application must be accessible from both desktop and mobile devices without depending on the user's personal computer being powered on.
 
-**Hosting qualification:** Free plans are starting options for development and evaluation, not a guarantee of permanently free or production-grade availability. Provider quotas, availability, and pricing must be checked before production launch. In particular, Northflank's Free Sandbox is not intended for production use. No paid upgrade or charge should be introduced without the Product Owner's approval.
+### Cost Policy
+
+The target is **$0 monthly infrastructure cost for the initial MVP**, where technically feasible.
+
+- Prefer free tiers and monitor quotas and usage.
+- Free tiers are not unlimited and do not guarantee permanent or production-grade availability.
+- No automatic paid upgrades.
+- Any paid service requires the Product Owner's explicit approval first.
+
+### Open Technical Questions
+
+These must be resolved before the hosting choice is final. Provider limits were checked on 8 December 2026 and can change.
+
+| Topic | Question |
+|---|---|
+| NestJS on Vercel | Vercel supports NestJS, but this project's setup has not been trial-deployed. |
+| File uploads | The 25 MB limit exceeds the 4.5 MB function request limit. |
+| Daily reminder | Hobby cron jobs run at most once a day, with no exact minute, which does not satisfy a user-configurable reminder time. |
+| Scheduled backups | Cron timing, the 300-second function limit, database dump tooling, and catch-up after downtime need a design. |
+| Backup storage | Keeping up to 42 full backups limits user files to roughly 230 MB within R2's free 10 GB. |
+| Login cookies | Default `vercel.app` and `pages.dev` addresses make the frontend and API cross-site, which breaks SameSite cookies. |
+| Free-tier limits | Neon allows 1 GB of storage and 100 compute-hours a month. R2 bills usage above its allowance. |
+
+Details and options are in the [SRS](SRS.md), in the last addendum.
 
 ---
 

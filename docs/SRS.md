@@ -18,7 +18,7 @@ selected implementation details remain open
   Frontend                  React + TypeScript + Vite
   Backend                   NestJS + TypeScript
   Database                  PostgreSQL
-  File Storage              Local Filesystem
+  File Storage              Cloudflare R2
   Architecture              Modular Monolith
 
 Կարգավիճակի նշումներ. «Հաստատված» նշանակում է՝ արտադրանքի պահանջը
@@ -80,7 +80,7 @@ DSA-ի և հարցազրույցների նախապատրաստումը, գրք�
   Frontend       React, TypeScript, Vite
   Backend        NestJS, TypeScript
   Database       PostgreSQL
-  File Storage   Local Filesystem
+  File Storage   Cloudflare R2
   Architecture   Modular Monolith
 
 Backend-ը մեկ NestJS application է՝ սահմանված ֆունկցիոնալ մոդուլներով։
@@ -105,8 +105,8 @@ implementation-ի ընթացքում։
 ## 2.2 Տվյալների պահպանման սկզբունքներ
 
 -   PostgreSQL-ը համակարգի structured data-ի հիմնական աղբյուրն է։
--   Ֆայլերը պահվում են Local Filesystem-ում, իսկ Database-ում պահվում են
-    metadata-ն և storage path-ը։
+-   Ֆայլերը պահվում են Cloudflare R2-ում, իսկ Database-ում պահվում են
+    metadata-ն և object key-ը։
 -   Analytics-ը հաշվարկվում է առկա տվյալներից. առանձին analytics tables
     MVP-ում չեն նախատեսվում։
 -   Արտաքին ծառայությունների գաղտնիքները չեն պահվում frontend-ում կամ
@@ -746,8 +746,8 @@ updated_at TIMESTAMPTZ։
   -----------------------------------------------------------------------
   Պարամետր                            Պահանջ
   ----------------------------------- -----------------------------------
-  Backup contents                     PostgreSQL dump + Local Filesystem
-                                      archive
+  Backup contents                     PostgreSQL dump + վերբեռնված
+                                      ֆայլերի archive
 
   Daily retention                     30 օր
 
@@ -777,9 +777,10 @@ RUNNING/SUCCESS/FAILED; database_backup_path; files_backup_path;
 database_checksum; files_checksum; started_at; completed_at;
 error_message։
 
-Local-first մոտեցում։ Արտաքին կրիչի առանձին պատճենը խորհուրդ է տրվում,
-իսկ կոդավորված cloud copy-ն կարող է դիտարկվել որպես լրացուցիչ
-հնարավորություն։ Backup-ի ճշգրիտ ժամերը դեռ վերջնական չեն հաստատվել։
+Backup archive-ները պահվում են Cloudflare R2-ում՝ user files-ից
+առանձնացված։ Neon-ի recovery-ն չպետք է լինի միակ վերականգնման միջոցը։
+Արտաքին կրիչի առանձին պատճենը խորհուրդ է տրվում։ Backup-ի ճշգրիտ ժամերը
+դեռ վերջնական չեն հաստատվել։
 
 # 15. UI / UX պահանջներ
 
@@ -861,8 +862,8 @@ Activity-ն ապահովելու համար։ Այն պետք է լինի append
 -   Review Logs-ը պահպանում է նախկին և հաջորդ scheduled date-երը։
 -   Book current_page-ը չի գերազանցում total_pages-ը, երբ total_pages-ը
     հայտնի է։
--   Ֆայլերի DB/Filesystem փոփոխությունները պետք է համաձայնեցվեն managed
-    workflow-ով։
+-   Ֆայլերի DB/object storage փոփոխությունները պետք է համաձայնեցվեն
+    managed workflow-ով։
 
 # 18. Նախնական Indexing Strategy
 
@@ -907,8 +908,8 @@ query patterns-ի և EXPLAIN/ANALYZE-ի հիման վրա։
     պաշտպանված լինեն backend validation-ով և database constraints-ներով։
 -   Security: գաղտնի տվյալները չպետք է հայտնվեն frontend bundle-ում կամ
     logs-ում։
--   Reliability: backup/restore-ը պետք է ներառի Database և Filesystem
-    նույն recovery point-ից։
+-   Reliability: backup/restore-ը պետք է ներառի Database և ֆայլերը նույն
+    recovery point-ից։
 -   Recoverability: browser/system shutdown-ից հետո Running Timer-ը
     վերակառուցվում է timestamp-երից։
 -   Maintainability: Modular Monolith և reusable Core Modules։
@@ -1005,7 +1006,7 @@ query patterns-ի և EXPLAIN/ANALYZE-ի հիման վրա։
 # Հավելված A. Հաստատված որոշումների ամփոփում
 
 -   Personal-only Learning OS, Modular Monolith, React/TypeScript/Vite,
-    NestJS/TypeScript, PostgreSQL, Local Filesystem։
+    NestJS/TypeScript, PostgreSQL, Cloudflare R2։
 -   No general To-Do/One-time Task Management, no Portfolio Ideas, no
     Knowledge Vault։
 -   Weekly Planner-ը optional է, շաբաթական առանձին, առանց auto-copy-ի։
@@ -1020,7 +1021,7 @@ query patterns-ի և EXPLAIN/ANALYZE-ի հիման վրա։
     կազմված, խմբագրելի roadmaps։
 -   Analytics-ը հաշվարկվում է առկա տվյալներից, առանձին analytics tables
     չկան։
--   Backup՝ daily 30 օր, monthly 12 ամիս, Database + Filesystem։
+-   Backup՝ daily 30 օր, monthly 12 ամիս, Database + ֆայլեր։
 -   Export/Import՝ միայն ամբողջական Backup/Restore։
 -   Danger Zone չկա։
 -   Dashboard-ում Upcoming Tasks & Deadlines չկա։
@@ -1108,10 +1109,8 @@ is reconstructed from persisted timestamps and pause intervals.
 
 ## Deployment
 
-Must be usable from desktop and mobile. Candidate environments are the
-user's computer or hosted deployment such as Vercel. Final topology
-remains open because backend, database, and persistent files must be
-available for remote phone access.
+Must be usable from desktop and mobile. The application is hosted; see
+the final addendum, Free-Tier Hosting, Storage, and Cost Policy.
 
 ## File Storage
 
@@ -1224,13 +1223,10 @@ computer to be on and reachable for phone access.
 
 ## Remaining Open Questions
 
--   Choose local-only deployment versus hosted backend/database/file
-    storage for remote access.
 -   Confirm the proposed 25 MB per-file limit.
 -   Confirm the proposed 15-minute cooldown after three failed login
     attempts.
 -   Confirm 10 recovery codes and 12-month audit-log retention.
--   Choose durable file storage if hosted deployment is selected.
 -   Set the daily reminder time and timezone behavior; 10:00 AM was only
     an example.
 -   Choose database relationship behavior when linked Notes or Topics
@@ -1246,10 +1242,9 @@ database migration strategy.
 
 # Addendum --- Finalized Hosting, Storage, and Security Decisions
 
-This addendum records the Product Owner's latest confirmations. AWS S3
-is selected as the intended object-storage service, while eligibility
-for free usage and the exact hosting providers remain subject to account
-and cost verification.
+This addendum records the Product Owner's confirmations. Its object
+storage and hosting choices were later replaced; see the final addendum,
+Free-Tier Hosting, Storage, and Cost Policy.
 
 ## 1. Confirmed Decisions
 
@@ -1257,9 +1252,9 @@ Deployment model: Hosted web application. The application must remain
 reachable from desktop and mobile without requiring the user's personal
 computer to be powered on.
 
-Object storage: Amazon S3 is selected as the intended storage service
-for uploaded PDF, DOC, and DOCX files. The application must not rely on
-the backend host's ephemeral local filesystem for user uploads.
+Object storage: Cloudflare R2 stores uploaded PDF, DOC, and DOCX files.
+The application must not rely on the backend host's ephemeral local
+filesystem for user uploads.
 
 Maximum upload size: 25 MB per uploaded file.
 
@@ -1281,54 +1276,11 @@ review history is not lost.
 Deployment access: The same account and mandatory Email + Password +
 TOTP authentication are used from desktop and mobile.
 
-## 2. Proposed AWS S3 Security and Integration
+## 2--4. AWS S3 Integration, Cost, and Hosting Shape (Superseded)
 
--   Keep the bucket private; enable S3 Block Public Access and do not
-    expose bucket objects through public URLs.
--   Backend accesses S3 using a dedicated least-privilege IAM role or
-    credentials. Never place AWS access keys in frontend code.
--   Use server-generated object keys rather than user-provided filenames
-    as storage keys.
--   Use short-lived presigned URLs for authorized downloads/uploads
-    where appropriate; authorize the user in the backend before issuing
-    them.
--   Enable server-side encryption (SSE-S3 as the initial simple default)
-    and HTTPS in transit.
--   Store object key, original filename, MIME type, size, checksum, and
-    timestamps in PostgreSQL; do not store permanent public URLs.
--   Separate user-uploaded documents from backup archives using separate
-    buckets or tightly separated prefixes and permissions.
--   Configure lifecycle/retention rules deliberately; do not
-    automatically expire user documents unless the user deletes them.
-
-## 3. AWS Free Tier --- Cost Qualification
-
-S3 is suitable for the application's document storage, but Free Tier
-availability is not a guarantee of unlimited or permanently free
-storage. AWS's current public information describes a new-customer Free
-plan with credits and time limits, while S3 usage can also incur
-storage, request, and data-transfer charges. Eligibility depends on the
-AWS account and applicable offer at account creation. The project must
-configure billing alerts and review actual account-specific Free Tier
-eligibility before deployment.
-
-Implementation must remain portable enough that the storage adapter can
-be changed later if S3 free usage ends or another provider becomes more
-economical.
-
-## 4. Hosted Architecture --- Target Shape
-
--   React + Vite frontend hosted on a web hosting platform (Vercel
-    remains a candidate, not yet a final provider selection).
--   NestJS API hosted on an always-available backend platform.
--   Managed PostgreSQL database with automated backups or a verified
-    backup process.
--   Amazon S3 for durable user-uploaded files.
--   HTTPS for all public application traffic.
--   Secrets (database credentials, TOTP encryption key, AWS
-    credentials/role configuration, Telegram token) stored in the
-    hosting platform's secret manager or equivalent, never committed to
-    source control.
+Replaced by the final addendum. The requirements that still apply,
+including least-privilege credentials, encryption, HTTPS, and secret
+handling, are restated there.
 
 ## 5. Three-Hour Login Lockout Behavior
 
@@ -1340,102 +1292,162 @@ failed-attempt counter. Responses should not reveal whether an email
 address exists. Recovery-code use must be audited and each recovery code
 is single-use.
 
-## 6. Remaining Deployment Decisions
+## 6. Remaining Deployment Decisions (Superseded)
 
--   Choose the actual frontend host (Vercel is a candidate).
--   Choose the NestJS backend host.
--   Choose the managed PostgreSQL provider and region.
--   Choose the AWS region and verify S3 Free Tier / credits eligibility
-    for the actual AWS account.
--   Configure AWS billing alerts and a budget before enabling paid
-    usage.
--   Decide whether database backups are stored in a separate S3
-    bucket/prefix and define retention/lifecycle rules.
+See the open technical questions in the final addendum.
 
-# Addendum --- Hosting Stack and Object Storage Selection
+# Addendum --- Free-Tier Hosting, Storage, and Cost Policy
 
-Status: APPROVED by the Product Owner as the intended initial hosting
-stack. This selection supersedes the earlier Amazon S3 selection for
-application file storage.
+Status: Latest Product Owner decisions (December 2026). This addendum
+replaces the earlier hosting stack addendum. Northflank is removed from
+the planned infrastructure to avoid mandatory paid hosting. The backend
+host is a preference, not a final selection, until the open questions in
+section 8 are resolved.
 
-## 1. Approved Initial Hosting Stack
+## 1. Initial Hosting Direction
 
-Frontend hosting: Cloudflare Pages --- host the React + Vite static
-frontend, with HTTPS and Git-based deployment.
+-   Frontend: Vercel Hobby or Cloudflare Pages (free tier). Not yet
+    chosen.
+-   Backend: NestJS + TypeScript, preferably on Vercel Hobby, if
+    compatible with the requirements and serverless limitations.
+-   Database: Neon PostgreSQL Free.
+-   File and backup storage: Cloudflare R2 free allowance.
+-   Source control: GitHub.
+-   CI/CD: GitHub Actions free allowance.
 
-Backend hosting: Northflank --- host the NestJS API. The Free Sandbox
-may be used for initial development/evaluation, but its published terms
-state that the free sandbox is not intended for production use. A
-suitable paid plan or alternative host must be selected before relying
-on it for production availability.
+## 2. Backend Hosting Requirements
 
-Database: Neon --- managed PostgreSQL. The Free plan may be used
-initially, subject to its current compute, storage, and availability
-limits.
+-   Evaluate Vercel serverless deployment for NestJS before relying on
+    it.
+-   Account for serverless execution limits and background job
+    requirements.
+-   The Study Timer remains timestamp-based and must not depend on a
+    continuously running process.
+-   Design scheduled backups and background operations to work within
+    the selected hosting architecture.
+-   Keep the backend provider-independent where possible.
 
-Object/file storage: Cloudflare R2 --- selected instead of Amazon S3 for
-uploaded PDF, DOC, DOCX files and backup archives. R2's S3-compatible
-API should be used through a storage abstraction in the NestJS backend.
+## 3. Database
 
-Backup storage: Cloudflare R2 --- store database backup archives and
-file backup archives, with the previously approved daily/monthly
-retention policy.
+-   Keep PostgreSQL, Prisma ORM, and Prisma Migrate.
+-   Account for compute suspension, storage limits, connection
+    management, and free-tier quotas.
+-   Implement independent database backups; do not rely exclusively on
+    Neon-managed recovery.
 
-Source control: GitHub.
+## 4. Object Storage Requirements
 
-CI/CD: GitHub Actions.
-
-## 2. Object Storage Requirements
-
--   Use a private Cloudflare R2 bucket; do not make user files publicly
-    accessible.
--   Access R2 only from the NestJS backend using server-side credentials
-    stored as deployment secrets.
--   Never expose R2 credentials or secret keys in frontend code or the
-    Git repository.
+-   Use Cloudflare R2 instead of Amazon S3, through its S3-compatible
+    API: the AWS SDK S3 client with the R2 endpoint.
+-   Keep storage behind a backend abstraction so the provider can be
+    changed with minimal application changes.
+-   Keep buckets private.
+-   Separate user files and backup archives using separate buckets or
+    strict prefixes and permissions.
+-   Access R2 only from the NestJS backend, using least-privilege
+    credentials. Never expose them in frontend code or the Git
+    repository.
 -   Use server-generated object keys and retain original filenames only
     as metadata.
 -   Store object key, original filename, MIME type, size, checksum, and
     timestamps in PostgreSQL.
--   Use short-lived authorized access links or backend-mediated
-    downloads; authorize access before issuing links.
--   Keep user uploads and backup archives separated by buckets or
-    strictly separated prefixes and permissions.
--   Preserve the 25 MB per-file upload limit and allow only PDF, DOC,
-    and DOCX.
--   Do not configure automatic expiration for user-uploaded documents.
-    Apply retention rules only to backup archives as approved.
+-   Authorize access before serving a file or issuing a short-lived link.
+-   Require encryption at rest and HTTPS in transit.
+-   Allow only PDF, DOC, and DOCX, up to 25 MB per file, and validate
+    extension, MIME type, and file signature.
+-   Do not expire user documents automatically. Apply retention rules
+    only to backup archives.
+-   Monitor free-tier storage and operation limits.
+-   Keep all secrets (database credentials, TOTP encryption key, R2
+    credentials, Telegram token) in the hosting platform's secret
+    manager or equivalent, never in source control.
 
-## 3. Portability Requirement
+## 5. Cost Policy
 
-The backend must implement an object-storage abstraction rather than
-coupling business logic directly to Cloudflare R2. Use the S3-compatible
-API so the storage provider can be changed to Amazon S3 or another
-compatible provider with minimal application changes.
+-   Target \$0 monthly infrastructure cost for the initial MVP, where
+    technically feasible.
+-   Prefer free tiers. Monitor quotas and usage, and configure billing
+    alerts for every provider that can charge.
+-   Do not assume free tiers provide unlimited resources or
+    production-grade availability, and do not promise uninterrupted 24/7
+    availability.
+-   No automatic paid upgrades.
+-   Obtain explicit Product Owner approval before introducing any paid
+    service.
 
-## 4. Free-Tier and Production Reliability Qualification
+## 6. Free-Tier Limits (checked 8 December 2026)
 
-The selected providers' free plans are starting options, not a guarantee
-of permanently free or production-grade availability. Free-plan quotas,
-eligibility, sleep/scale-to-zero behavior, backup guarantees, and terms
-can change. Before production launch, verify current provider terms and
-account-specific limits. In particular, Northflank's Free Sandbox is not
-intended for production use; Neon Free has usage limits. Do not promise
-uninterrupted 24/7 availability on the free stack.
+These figures can change. Verify them again before production launch.
 
-Configure billing alerts and usage monitoring for all providers that may
-incur charges. Do not upgrade to a paid service or incur charges without
-the Product Owner's approval.
+-   Vercel Hobby functions: 4.5 MB request body and non-streamed
+    response body; 300 seconds maximum duration; runtime logs kept for 1
+    hour.
+-   Vercel Hobby cron: each job runs at most once a day and may start at
+    any point within the scheduled hour.
+-   Vercel Hobby usage: 1 million function invocations, 4 CPU-hours, and
+    100 GB data transfer a month. Exceeding a limit usually disables the
+    feature until 30 days have passed.
+-   Vercel Hobby terms: personal, non-commercial use only (reported by
+    secondary sources; confirm in the Terms of Service).
+-   Neon Free: 1 GB storage per project; 100 CU-hours a month; compute
+    suspends after 5 minutes of inactivity; 6 hours of restore history;
+    5 GB public network transfer a month.
+-   Cloudflare R2: 10 GB-month storage, 1 million Class A and 10 million
+    Class B operations a month, free egress. It requires adding an R2
+    subscription through checkout, and usage above the allowance is
+    billed.
+-   GitHub Free, private repositories: about 2,000 standard Linux
+    Actions minutes a month and 500 MB artifact storage. Scheduled runs
+    can be delayed or dropped.
 
-## 5. Target Architecture
+## 7. Target Architecture
 
-Desktop/mobile browser → Cloudflare Pages (React + Vite) → Northflank
-(NestJS API) → Neon PostgreSQL and Cloudflare R2. GitHub stores source
-code; GitHub Actions runs CI/CD.
+Desktop/mobile browser → Vercel or Cloudflare Pages (React + Vite) →
+Vercel Functions (NestJS API, preferred) → Neon PostgreSQL and Cloudflare
+R2. GitHub stores source code; GitHub Actions runs CI/CD.
 
-## 6. Superseded Decision
+## 8. Open Technical Questions
 
-Amazon S3 is no longer the selected initial file-storage provider.
-Cloudflare R2 replaces it for both user files and backup archives. The
-requirement to keep object storage private, secure, and portable
-remains.
+None of the options below is approved. Each needs a decision or a test.
+
+1.  NestJS compatibility. Vercel supports NestJS as a single function
+    with a 250 MB bundle limit. This project's setup (NestJS 12, ESM,
+    Prisma 7, Argon2) needs a trial deployment.
+2.  File uploads. A 25 MB file exceeds the 4.5 MB request limit. One
+    option: the backend issues a short-lived presigned URL, the browser
+    uploads directly to the private bucket, and the backend validates
+    the stored object before accepting it. Credentials stay on the
+    backend, but this changes the rule that R2 is accessed only from the
+    backend. Downloads need short-lived links or streamed responses.
+3.  Daily reminder. A user-configurable reminder time cannot be met by a
+    once-a-day cron job, so another trigger is needed. If that trigger
+    queries the database frequently, Neon may never suspend: 0.25 CU for
+    a whole month is about 183 CU-hours, above the 100 included.
+4.  Scheduled backups. Vercel cron cannot start exactly at 02:00, and the
+    time zone for 02:00 must be confirmed. The database dump and files
+    archive must fit within 300 seconds, and the availability of pg_dump
+    in the function runtime is unverified. One option is a scheduled
+    GitHub Actions workflow, which can be late or skipped and needs
+    database and R2 credentials stored in GitHub.
+5.  Catch-up backup and restore. Serverless hosting has no reliable
+    "startup after downtime" event, so the catch-up check needs another
+    trigger. It must also be decided where a full restore runs.
+6.  Backup storage. Retention of 30 daily and 12 monthly backups means up
+    to 42 copies of the files archive. Within 10 GB, user files must stay
+    at roughly 230 MB or less, even before database dumps, assuming PDFs
+    compress little. Options include storing each unchanged file once and
+    referencing it from every backup, or approving paid storage. The
+    retention policy itself is unchanged.
+7.  Login cookies. Default vercel.app and pages.dev addresses make the
+    frontend and API cross-site, so SameSite=Lax or Strict cookies are
+    not sent with API requests. Options include proxying the API under
+    the frontend's address, or a custom domain, which has a cost.
+8.  Serverless state and connections. Rate limiting, lockout, and audit
+    events must be stored in the database, not in memory or short-lived
+    logs. Proposed: Neon's pooled connection for the application and a
+    direct connection for migrations.
+9.  Charge protection. Confirm whether R2 requires a payment method and
+    whether a hard spending limit is available. Alerts alone do not stop
+    charges.
+10. Remaining selections. Choose the frontend host and the database and
+    function regions.
