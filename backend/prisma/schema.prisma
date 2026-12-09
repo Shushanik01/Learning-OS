@@ -1,0 +1,381 @@
+// Learning OS database schema (PostgreSQL / Neon).
+//
+// Scope of this first schema: the foundation of the SRS data model.
+//   - Core data model (SRS section 3): directions, topics, notes, resources,
+//     tags, link tables, file metadata.
+//   - Authentication (section 12), app settings (section 13) and activity
+//     history (section 16).
+// Planner, sessions, reviews, DSA, interview, books/courses and backup tables
+// are added together with their modules, each in its own migration.
+//
+// Conventions (SRS section 17): UUID primary keys, TIMESTAMPTZ timestamps,
+// snake_case plural table names, explicit foreign keys. Constraints that
+// Prisma cannot express (CHECKs, case-insensitive unique index, NULLS NOT
+// DISTINCT) are added by hand in the migration SQL.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum DirectionStatus {
+  ACTIVE
+  COMPLETED
+  PAUSED
+
+  @@map("direction_status")
+}
+
+enum TopicDifficulty {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+
+  @@map("topic_difficulty")
+}
+
+enum TopicStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+  PAUSED
+
+  @@map("topic_status")
+}
+
+enum NoteType {
+  GENERAL
+  TECHNICAL
+  INTERVIEW
+  LEARNING_SUMMARY
+  OTHER
+
+  @@map("note_type")
+}
+
+enum ContentFormat {
+  MARKDOWN
+  PLAIN_TEXT
+
+  @@map("content_format")
+}
+
+enum ResourceType {
+  ARTICLE
+  VIDEO
+  DOCUMENT
+  WEBSITE
+  REPOSITORY
+  OTHER
+
+  @@map("resource_type")
+}
+
+// ---------------------------------------------------------------------------
+// Authentication (SRS section 12): Email + Password + mandatory TOTP
+// ---------------------------------------------------------------------------
+
+model AppUser {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// Stored lower-cased by the backend so uniqueness is case-insensitive.
+  email        String   @unique @db.VarChar(255)
+  /// Argon2id hash. Required: password login is approved.
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  totpSettings  UserTotpSettings?
+  recoveryCodes TotpRecoveryCode[]
+
+  @@map("app_users")
+}
+
+model UserTotpSettings {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId          String    @unique @map("user_id") @db.Uuid
+  /// AES-256-GCM ciphertext. The key lives outside the database.
+  encryptedSecret String    @map("encrypted_secret")
+  isEnabled       Boolean   @default(false) @map("is_enabled")
+  confirmedAt     DateTime? @map("confirmed_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user AppUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_totp_settings")
+}
+
+model TotpRecoveryCode {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  /// Only a secure hash is stored; the plain code is shown once.
+  codeHash  String    @map("code_hash")
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user AppUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("totp_recovery_codes")
+}
+
+// ---------------------------------------------------------------------------
+// Core data model (SRS section 3)
+// ---------------------------------------------------------------------------
+
+model LearningDirection {
+  id          String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String          @unique @db.VarChar(150)
+  description String?
+  /// HEX colour such as #1A2B3C (CHECK constraint in the migration).
+  color       String?         @db.VarChar(7)
+  status      DirectionStatus @default(ACTIVE)
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  topics             Topic[]
+  noteDirections     NoteDirection[]
+  resourceDirections ResourceDirection[]
+
+  @@map("learning_directions")
+}
+
+model Topic {
+  id            String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  directionId   String           @map("direction_id") @db.Uuid
+  parentTopicId String?          @map("parent_topic_id") @db.Uuid
+  name          String           @db.VarChar(200)
+  description   String?
+  difficulty    TopicDifficulty?
+  status        TopicStatus      @default(NOT_STARTED)
+  sortOrder     Int              @default(0) @map("sort_order")
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  direction LearningDirection @relation(fields: [directionId], references: [id], onDelete: Restrict)
+  /// Composite FK: a child must belong to the same direction as its parent.
+  parent    Topic?            @relation("TopicTree", fields: [parentTopicId, directionId], references: [id, directionId], onDelete: Restrict)
+  children  Topic[]           @relation("TopicTree")
+
+  noteTopics     NoteTopic[]
+  resourceTopics ResourceTopic[]
+
+  // Target of the composite FK above.
+  @@unique([id, directionId])
+  // Sibling names are unique per parent. The migration creates this index
+  // with NULLS NOT DISTINCT so root topics (parent NULL) are covered too.
+  @@unique([directionId, parentTopicId, name], map: "topics_sibling_name_key")
+  @@index([directionId])
+  @@index([parentTopicId])
+  @@index([status])
+  @@map("topics")
+}
+
+model Note {
+  id            String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title         String        @db.VarChar(250)
+  content       String?
+  noteType      NoteType      @default(GENERAL) @map("note_type")
+  contentFormat ContentFormat @default(MARKDOWN) @map("content_format")
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  topics     NoteTopic[]
+  directions NoteDirection[]
+  tags       NoteTag[]
+  files      NoteFile[]
+
+  @@map("notes")
+}
+
+model Resource {
+  id           String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title        String       @db.VarChar(250)
+  /// Validated by the backend.
+  url          String?
+  resourceType ResourceType @default(OTHER) @map("resource_type")
+  description  String?
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  topics     ResourceTopic[]
+  directions ResourceDirection[]
+  tags       ResourceTag[]
+  files      ResourceFile[]
+
+  @@map("resources")
+}
+
+model Tag {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// Case-insensitive unique via UNIQUE INDEX ON lower(name) in the migration.
+  name      String   @db.VarChar(100)
+  color     String?  @db.VarChar(7)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  noteTags     NoteTag[]
+  resourceTags ResourceTag[]
+
+  @@map("tags")
+}
+
+// --- Link tables (composite primary keys prevent duplicate links) ----------
+
+model NoteTopic {
+  noteId    String   @map("note_id") @db.Uuid
+  topicId   String   @map("topic_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  note  Note  @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  topic Topic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@id([noteId, topicId])
+  @@index([topicId])
+  @@map("note_topics")
+}
+
+model NoteDirection {
+  noteId      String   @map("note_id") @db.Uuid
+  directionId String   @map("direction_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  note      Note              @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  direction LearningDirection @relation(fields: [directionId], references: [id], onDelete: Cascade)
+
+  @@id([noteId, directionId])
+  @@index([directionId])
+  @@map("note_directions")
+}
+
+model NoteTag {
+  noteId    String   @map("note_id") @db.Uuid
+  tagId     String   @map("tag_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  note Note @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  tag  Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([noteId, tagId])
+  @@index([tagId])
+  @@map("note_tags")
+}
+
+model ResourceTopic {
+  resourceId String   @map("resource_id") @db.Uuid
+  topicId    String   @map("topic_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  resource Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  topic    Topic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@id([resourceId, topicId])
+  @@index([topicId])
+  @@map("resource_topics")
+}
+
+model ResourceDirection {
+  resourceId  String   @map("resource_id") @db.Uuid
+  directionId String   @map("direction_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  resource  Resource          @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  direction LearningDirection @relation(fields: [directionId], references: [id], onDelete: Cascade)
+
+  @@id([resourceId, directionId])
+  @@index([directionId])
+  @@map("resource_directions")
+}
+
+model ResourceTag {
+  resourceId String   @map("resource_id") @db.Uuid
+  tagId      String   @map("tag_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  resource Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  tag      Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([resourceId, tagId])
+  @@index([tagId])
+  @@map("resource_tags")
+}
+
+// --- File metadata (objects live in Cloudflare R2) -------------------------
+// Deleting a note or resource that still has file rows is RESTRICTed on
+// purpose: files must be removed through the managed deletion workflow so the
+// R2 object and the row stay consistent (SRS 3.6). A database CASCADE would
+// orphan the R2 objects.
+
+model NoteFile {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  noteId      String   @map("note_id") @db.Uuid
+  fileName    String   @map("file_name") @db.VarChar(255)
+  storageName String   @map("storage_name") @db.VarChar(255)
+  /// R2 object key.
+  filePath    String   @map("file_path")
+  mimeType    String   @map("mime_type") @db.VarChar(150)
+  fileSize    BigInt   @map("file_size")
+  checksum    String?  @db.VarChar(128)
+  uploadedAt  DateTime @default(now()) @map("uploaded_at") @db.Timestamptz(6)
+
+  note Note @relation(fields: [noteId], references: [id], onDelete: Restrict)
+
+  @@index([noteId])
+  @@map("note_files")
+}
+
+model ResourceFile {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resourceId  String   @map("resource_id") @db.Uuid
+  fileName    String   @map("file_name") @db.VarChar(255)
+  storageName String   @map("storage_name") @db.VarChar(255)
+  /// R2 object key.
+  filePath    String   @map("file_path")
+  mimeType    String   @map("mime_type") @db.VarChar(150)
+  fileSize    BigInt   @map("file_size")
+  checksum    String?  @db.VarChar(128)
+  uploadedAt  DateTime @default(now()) @map("uploaded_at") @db.Timestamptz(6)
+
+  resource Resource @relation(fields: [resourceId], references: [id], onDelete: Restrict)
+
+  @@index([resourceId])
+  @@map("resource_files")
+}
+
+// ---------------------------------------------------------------------------
+// Settings (SRS section 13) and activity history (section 16)
+// ---------------------------------------------------------------------------
+
+model AppSetting {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  settingKey   String   @unique @map("setting_key") @db.VarChar(100)
+  /// Never store secrets here (Telegram token, keys): environment only.
+  settingValue Json     @map("setting_value")
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("app_settings")
+}
+
+/// Append-only in normal operation. Never log passwords, TOTP secrets,
+/// recovery codes or private document contents.
+model ActivityLog {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actionType  String   @map("action_type") @db.VarChar(100)
+  entityType  String   @map("entity_type") @db.VarChar(100)
+  entityId    String?  @map("entity_id") @db.Uuid
+  description String
+  metadata    Json?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([createdAt])
+  @@index([actionType])
+  @@map("activity_logs")
+}
