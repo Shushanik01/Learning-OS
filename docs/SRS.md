@@ -54,14 +54,15 @@ DSA-ի և հարցազրույցների նախապատրաստումը, գրք�
 5.  System Design
 6.  CS Fundamentals
 7.  Data Structures & Algorithms
-8.  Interview Preparation
-9.  Books & Courses
-10. Planner
-11. Reviews & Revision
-12. Mathematics
-13. Computational Thinking
-14. Analytics
-15. Settings
+8.  Cyber Security
+9.  Interview Preparation
+10. Books & Courses
+11. Planner
+12. Reviews & Revision
+13. Mathematics
+14. Computational Thinking
+15. Analytics
+16. Settings
 
 ## 1.4 Scope-ից դուրս
 
@@ -310,8 +311,8 @@ Direction-ներից առնվազն մեկին։
 -   scheduled_date-ը պետք է գտնվի համապատասխան շաբաթվա սահմաններում։
 -   Topic-ը, եթե նշված է, պետք է պատկանի նույն Direction-ին։
 -   planned_duration_minutes-ը պետք է լինի դրական։
--   Ավարտված լինելը որոշվում է կապված իրական sessions-ից, ոչ թե առանձին
-    COMPLETED status-ից։
+-   Planner-ը Learning Sessions-ի հետ կապված չէ և completion չի հետևում
+    (տե՛ս Addendum --- Consolidated Technical Decisions, Weekly Planner)։
 
 ## 4.2 Learning Sessions
 
@@ -349,17 +350,10 @@ Manual Session Logging-ը պահպանում է ձեռքով մուտքագրվ�
 -   Stop-ի ժամանակ բաց Pause-ը պետք է փակվի։
 -   Partial unique index՝ մեկ բաց Pause per session։
 
-## 4.4 Session ↔ Schedule կապ
+## 4.4 Session ↔ Schedule կապ (հանված)
 
-  Column                       Type     Պահանջ
-  ---------------------------- -------- --------------------
-  session_id                   UUID     PK part, FK
-  occurrence_id                UUID     PK part, FK
-  allocated_duration_seconds   BIGINT   NOT NULL, positive
-
-Մեկ իրական Session-ը կարող է կապվել մեկ կամ մի քանի պլանավորված բլոկների
-հետ։ Բաշխված ժամանակների գումարը չի կարող գերազանցել Session-ի իրական
-ակտիվ տևողությունը։ Այս կանոնը պետք է ստուգվի transaction-ի ընթացքում։
+Weekly Planner-ի և Learning Sessions-ի միջև կապ չկա։ Առանձին
+session ↔ schedule աղյուսակ չի նախատեսվում (Product Owner-ի որոշում)։
 
 ## 4.5 Timer persistence
 
@@ -373,8 +367,8 @@ Manual Session Logging-ը պահպանում է ձեռքով մուտքագրվ�
 -   Timer-ի հաշվարկը չպետք է կախված լինի browser setInterval-ից.
     setInterval-ը կարող է թարմացնել միայն UI ցուցադրումը։
 -   Առանձին active_timer աղյուսակ չի նախատեսվում։
--   Միաժամանակ մեկ ակտիվ Timer ունենալու սահմանափակումը դեռ բաց բիզնես
-    որոշում է և չպետք է ենթադրվի։
+-   Միաժամանակ թույլատրվում է միայն մեկ Active Learning Session
+    (հաստատված է, տե՛ս Addendum --- Consolidated Technical Decisions)։
 
 # 5. Reviews & Revision
 
@@ -652,8 +646,8 @@ Topics-ը։ Technologies-ը կարող են ներկայացվել Tags-երով
 -   Topic Progress։
 -   DSA Analytics՝ overall/per-pattern progress, solved/unsolved,
     difficulty distribution, attempts, success rate և time spent։
--   Learning Consistency։
--   Weekly Plan vs Actual։ Analytics-ը հաշվարկվում է PostgreSQL
+-   Learning Consistency։ Weekly Planner-ը analytics-ի մաս չէ. Weekly Plan
+    vs Actual չկա։ Analytics-ը հաշվարկվում է PostgreSQL
     aggregation-ներով և backend services-ով։ MVP-ում analytics-ի համար
     առանձին tables չեն նախատեսվում։
 
@@ -688,8 +682,9 @@ Recent Activity-ում ցուցադրվում են վերջին 5--10 իրակա
   Աղյուսակ                            Դաշտեր / պահանջներ
   ----------------------------------- -----------------------------------
   app_users                           id UUID PK; email VARCHAR(255)
-                                      UNIQUE; password_hash TEXT
-                                      nullable; created_at; updated_at
+                                      UNIQUE; password_hash TEXT NOT
+                                      NULL (Argon2id); created_at;
+                                      updated_at
 
   user_totp_settings                  id UUID PK; user_id UUID FK UNIQUE;
                                       encrypted_secret TEXT; is_enabled
@@ -708,8 +703,8 @@ Recent Activity-ում ցուցադրվում են վերջին 5--10 իրակա
 -   Recovery codes-ը պահվում են hash-ված և կարող են օգտագործվել մեկ
     անգամ։
 -   Պետք է կիրառվի rate limiting և փոքր clock-skew tolerance։
--   TOTP-ի հիմնական login մեթոդը և password/email-ի անհրաժեշտությունը
-    դեռ որոշված չեն։ password_hash-ը վերջնական պարտադիր դաշտ չէ։
+-   Login-ը՝ Email + Password + պարտադիր TOTP յուրաքանչյուր մուտքի
+    ժամանակ (հաստատված է)։ password_hash-ը պարտադիր դաշտ է։
 
 # 13. Settings
 
@@ -722,9 +717,10 @@ Recent Activity-ում ցուցադրվում են վերջին 5--10 իրակա
   Appearance                          Dark/Light Theme, Manual/System
                                       preference, Sidebar state
 
-  Notifications                       Telegram Bot Integration, Study
-                                      Reminders, Review Reminders, Weekly
-                                      Summary
+  Notifications                       Telegram Bot Integration, մեկ
+                                      ամենօրյա reminder՝ օգտատիրոջ
+                                      կարգավորած ժամին։ Weekly Summary
+                                      չկա
 
   Backup & Recovery                   Backup History, Manual Backup,
                                       Restore, Verification, Retention
@@ -856,8 +852,6 @@ Activity-ն ապահովելու համար։ Այն պետք է լինի append
     referencing-side FK index ավտոմատ չի ստեղծում։
 -   Topic hierarchy-ի ցիկլերը պետք է կանխվեն։
 -   Session duration-ը հաշվարկվում է Pause intervals-ը հանելուց հետո։
--   Session schedule allocation-ների գումարը չի գերազանցում Session-ի
-    ակտիվ տևողությունը։
 -   DSA progress-ը հաշվարկվում է եզակի Problems-ով։
 -   Review Logs-ը պահպանում է նախկին և հաջորդ scheduled date-երը։
 -   Book current_page-ը չի գերազանցում total_pages-ը, երբ total_pages-ը
@@ -921,15 +915,11 @@ query patterns-ի և EXPLAIN/ANALYZE-ի հիման վրա։
 
 # 20. Բաց հարցեր և Development-ի ընթացքում ճշգրտվող որոշումներ
 
+Հաստատված որոշումները (Authentication, ակտիվ Timer) հանված են այս ցանկից։
+
   -----------------------------------------------------------------------
   Հարց                                Կարգավիճակ / նշում
   ----------------------------------- -----------------------------------
-  Authentication-ի հիմնական login     Բաց է՝ email/password, թե այլ
-                                      եղանակ։ TOTP 2FA-ն հաստատված է։
-
-  Միաժամանակ մեկ ակտիվ Timer          Բիզնես սահմանափակումը դեռ հաստատված
-                                      չէ։
-
   Backup-ի ճշգրիտ ժամ                 02:00 և ամսվա առաջին օրը նախկինում
                                       առաջարկվել են, բայց հաստատված չեն։
 
@@ -948,9 +938,6 @@ query patterns-ի և EXPLAIN/ANALYZE-ի հիման վրա։
 
   Frontend state management           Կճշգրտվի module/API կառուցվածքը
                                       հստակեցնելուց հետո։
-
-  Timer open session policy           Բաց է՝ արդյոք թույլատրվում է մի
-                                      քանի Running Session։
 
   Open-source timer reuse             Implementation-ից առաջ
                                       ուսումնասիրել license-ը,
