@@ -1,0 +1,2 @@
+# Prisma checksums migration files, so they must have identical bytes on every OS.
+backend/prisma/migrations/**/*.sql text eol=lf
