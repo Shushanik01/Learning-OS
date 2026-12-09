@@ -17,7 +17,9 @@ The project is being developed as a personal, full-stack application with a focu
 - [Architecture](#architecture)
 - [Data Management](#data-management)
 - [Security](#security)
+- [Backup & Recovery](#backup--recovery)
 - [Deployment](#deployment)
+- [Getting Started](#getting-started)
 - [Project Structure](#project-structure)
 - [Development Roadmap](#development-roadmap)
 - [Requirements and Documentation](#requirements-and-documentation)
@@ -382,7 +384,7 @@ Cloudflare R2 is the selected initial object-storage provider.
 
 The backend will use a storage abstraction over the S3-compatible API to avoid coupling business logic directly to one storage provider.
 
-**Upload method (confirmed):** Vercel Functions accept request bodies of up to 4.5 MB, so files upload directly from the browser to R2 through short-lived presigned URLs issued by the backend. File contents never pass through the backend. The backend then verifies the upload, including ownership, MIME type, extension, and file signature. See the [infrastructure design](architecture/infrastructure-design.md).
+**Upload method (confirmed):** Vercel Functions accept request bodies of up to 4.5 MB, so files upload directly from the browser to R2 through short-lived presigned URLs issued by the backend. File contents never pass through the backend. The backend then verifies the upload, including ownership, MIME type, extension, and file signature. See the [infrastructure design](docs/architecture/infrastructure-design.md).
 
 ---
 
@@ -451,7 +453,7 @@ The backup and recovery process must restore database records and associated fil
 
 Database backups are independent of Neon: its managed recovery must not be the only way to restore data. The retention above is not reduced without Product Owner approval.
 
-A proposal, awaiting approval, keeps each unchanged file once instead of storing a full file archive in every backup. See the [infrastructure design](architecture/infrastructure-design.md) for the storage calculation, the proposed scheduling, and what is still open.
+A proposal, awaiting approval, keeps each unchanged file once instead of storing a full file archive in every backup. See the [infrastructure design](docs/architecture/infrastructure-design.md) for the storage calculation, the proposed scheduling, and what is still open.
 
 ---
 
@@ -507,7 +509,7 @@ The target is **$0 monthly infrastructure cost for the initial MVP**, where tech
 
 ### Open Technical Questions
 
-These must be resolved before the hosting choice is final. Provider limits were checked on 8 and 9 December 2026 and can change. The full design, with confirmed decisions separated from proposals, is in the [infrastructure design](architecture/infrastructure-design.md).
+These must be resolved before the hosting choice is final. Provider limits were checked on 8 and 9 December 2026 and can change. The full design, with confirmed decisions separated from proposals, is in the [infrastructure design](docs/architecture/infrastructure-design.md).
 
 | Topic | Status |
 |---|---|
@@ -517,6 +519,31 @@ These must be resolved before the hosting choice is final. Provider limits were 
 | Login cookies | Proxying the API under the frontend's address with Vercel Rewrites is proposed. Cookie handling through the proxy is undocumented and must be tested. |
 | Time zone | The zone for the 02:00 backup and the reminder is not specified. |
 | Free-tier limits | Neon allows 1 GB of storage and 100 compute-hours a month, so the database must not be polled. R2 bills usage above its allowance. |
+
+---
+
+## Getting Started
+
+Prerequisites: Node.js 24 and a PostgreSQL 15+ database (a Neon free project works).
+
+```bash
+# Backend
+cd backend
+npm ci
+cp .env.example .env          # set DATABASE_URL and DIRECT_DATABASE_URL
+npm run prisma:migrate:deploy
+npm run start:dev             # http://localhost:3000
+
+# Frontend (second terminal)
+cd frontend
+npm ci
+npm run dev                   # http://localhost:5173
+```
+
+Each package has its own README with the full list of scripts:
+[`backend/README.md`](backend/README.md) and [`frontend/README.md`](frontend/README.md).
+Continuous integration (`.github/workflows/ci.yml`) lints, tests and builds both
+packages and applies the migrations to an empty PostgreSQL on every pull request.
 
 ---
 
@@ -533,6 +560,7 @@ Learning-OS/
 │
 ├── frontend/
 │   ├── public/
+│   ├── .env.example
 │   └── src/
 │       ├── app/
 │       ├── components/
@@ -544,6 +572,8 @@ Learning-OS/
 │       └── types/
 │
 ├── backend/
+│   ├── prisma/          # schema and migrations
+│   ├── .env.example
 │   └── src/
 │       ├── modules/
 │       ├── common/
@@ -599,9 +629,9 @@ It defines:
 - Acceptance criteria
 - Development roadmap
 
-See [`SRS.md`](SRS.md) for the consolidated requirements.
+See [`docs/SRS.md`](docs/SRS.md) for the consolidated requirements.
 
-Hosting, storage, backup, and scheduling design is in [`architecture/infrastructure-design.md`](architecture/infrastructure-design.md). It includes the free-tier feasibility assessment.
+Hosting, storage, backup, and scheduling design is in [`docs/architecture/infrastructure-design.md`](docs/architecture/infrastructure-design.md). It includes the free-tier feasibility assessment.
 
 Other implementation-specific documentation and architecture decisions will be added as the project evolves.
 
