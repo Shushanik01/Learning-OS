@@ -22,7 +22,7 @@ playwright-report/
 blob-report/
 
 # Generated Prisma client
-backend/generated/
+backend/src/generated/
 
 # OS and editor files
 .DS_Store
