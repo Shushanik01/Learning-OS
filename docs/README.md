@@ -382,7 +382,7 @@ Cloudflare R2 is the selected initial object-storage provider.
 
 The backend will use a storage abstraction over the S3-compatible API to avoid coupling business logic directly to one storage provider.
 
-**Open question:** Vercel Functions accept request bodies of up to 4.5 MB, so a 25 MB file cannot be uploaded through a Vercel-hosted backend. See [Open Technical Questions](#open-technical-questions).
+**Upload method (confirmed):** Vercel Functions accept request bodies of up to 4.5 MB, so files upload directly from the browser to R2 through short-lived presigned URLs issued by the backend. File contents never pass through the backend. The backend then verifies the upload, including ownership, MIME type, extension, and file signature. See the [infrastructure design](architecture/infrastructure-design.md).
 
 ---
 
@@ -449,7 +449,9 @@ Additional requirements:
 
 The backup and recovery process must restore database records and associated files to the same recovery point.
 
-Database backups are independent of Neon: its managed recovery must not be the only way to restore data. How scheduled and catch-up backups will run on serverless hosting, and whether this retention fits the free storage allowance, are still [open](#open-technical-questions).
+Database backups are independent of Neon: its managed recovery must not be the only way to restore data. The retention above is not reduced without Product Owner approval.
+
+A proposal, awaiting approval, keeps each unchanged file once instead of storing a full file archive in every backup. See the [infrastructure design](architecture/infrastructure-design.md) for the storage calculation, the proposed scheduling, and what is still open.
 
 ---
 
@@ -505,19 +507,16 @@ The target is **$0 monthly infrastructure cost for the initial MVP**, where tech
 
 ### Open Technical Questions
 
-These must be resolved before the hosting choice is final. Provider limits were checked on 8 December 2026 and can change.
+These must be resolved before the hosting choice is final. Provider limits were checked on 8 and 9 December 2026 and can change. The full design, with confirmed decisions separated from proposals, is in the [infrastructure design](architecture/infrastructure-design.md).
 
-| Topic | Question |
+| Topic | Status |
 |---|---|
-| NestJS on Vercel | Vercel supports NestJS, but this project's setup has not been trial-deployed. |
-| File uploads | The 25 MB limit exceeds the 4.5 MB function request limit. |
-| Daily reminder | Hobby cron jobs run at most once a day, with no exact minute, which does not satisfy a user-configurable reminder time. |
-| Scheduled backups | Cron timing, the 300-second function limit, database dump tooling, and catch-up after downtime need a design. |
-| Backup storage | Keeping up to 42 full backups limits user files to roughly 230 MB within R2's free 10 GB. |
-| Login cookies | Default `vercel.app` and `pages.dev` addresses make the frontend and API cross-site, which breaks SameSite cookies. |
-| Free-tier limits | Neon allows 1 GB of storage and 100 compute-hours a month. R2 bills usage above its allowance. |
-
-Details and options are in the [SRS](SRS.md), in the last addendum.
+| NestJS on Vercel | Supported by Vercel, but this project's setup has not been trial-deployed. |
+| Daily reminder and 02:00 backup | Vercel Hobby cron is not exact. An external scheduler, proposed as a Cloudflare Worker, must be tested for timing. |
+| Backup storage | A full file archive in every backup limits user files to about 220 MB within R2's free 10 GB. Storing each unchanged file once, proposed, allows about 4.5 GB. Needs approval. |
+| Login cookies | Proxying the API under the frontend's address with Vercel Rewrites is proposed. Cookie handling through the proxy is undocumented and must be tested. |
+| Time zone | The zone for the 02:00 backup and the reminder is not specified. |
+| Free-tier limits | Neon allows 1 GB of storage and 100 compute-hours a month, so the database must not be polled. R2 bills usage above its allowance. |
 
 ---
 
@@ -602,7 +601,9 @@ It defines:
 
 See [`SRS.md`](SRS.md) for the consolidated requirements.
 
-Implementation-specific documentation and architecture decisions will be added as the project evolves.
+Hosting, storage, backup, and scheduling design is in [`architecture/infrastructure-design.md`](architecture/infrastructure-design.md). It includes the free-tier feasibility assessment.
+
+Other implementation-specific documentation and architecture decisions will be added as the project evolves.
 
 ---
 

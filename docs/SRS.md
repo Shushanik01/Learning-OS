@@ -1302,7 +1302,7 @@ Status: Latest Product Owner decisions (December 2026). This addendum
 replaces the earlier hosting stack addendum. Northflank is removed from
 the planned infrastructure to avoid mandatory paid hosting. The backend
 host is a preference, not a final selection, until the open questions in
-section 8 are resolved.
+section 8.3 are resolved.
 
 ## 1. Initial Hosting Direction
 
@@ -1344,9 +1344,10 @@ section 8 are resolved.
 -   Keep buckets private.
 -   Separate user files and backup archives using separate buckets or
     strict prefixes and permissions.
--   Access R2 only from the NestJS backend, using least-privilege
-    credentials. Never expose them in frontend code or the Git
-    repository.
+-   The NestJS backend holds all R2 credentials, which must be
+    least-privilege. Never expose them in frontend code or the Git
+    repository. The browser reaches R2 only through short-lived
+    presigned URLs that the backend issues after authorization.
 -   Use server-generated object keys and retain original filenames only
     as metadata.
 -   Store object key, original filename, MIME type, size, checksum, and
@@ -1392,10 +1393,16 @@ These figures can change. Verify them again before production launch.
 -   Neon Free: 1 GB storage per project; 100 CU-hours a month; compute
     suspends after 5 minutes of inactivity; 6 hours of restore history;
     5 GB public network transfer a month.
+-   Vercel Rewrites: an external destination is allowed and the browser
+    address stays unchanged; proxied requests time out after 120 seconds.
 -   Cloudflare R2: 10 GB-month storage, 1 million Class A and 10 million
     Class B operations a month, free egress. It requires adding an R2
     subscription through checkout, and usage above the allowance is
-    billed.
+    billed. Presigned PUT URLs last up to 7 days, and presigned POST
+    (size-limited form uploads) is not supported.
+-   Cloudflare Workers Free: 5 cron triggers per account, UTC, 100,000
+    requests a day, 10 ms CPU per run. cron-job.org Free: up to once a
+    minute.
 -   GitHub Free, private repositories: about 2,000 standard Linux
     Actions minutes a month and 500 MB artifact storage. Scheduled runs
     can be delayed or dropped.
@@ -1406,48 +1413,75 @@ Desktop/mobile browser → Vercel or Cloudflare Pages (React + Vite) →
 Vercel Functions (NestJS API, preferred) → Neon PostgreSQL and Cloudflare
 R2. GitHub stores source code; GitHub Actions runs CI/CD.
 
-## 8. Open Technical Questions
+## 8. Architecture Adjustments (December 2026)
 
-None of the options below is approved. Each needs a decision or a test.
+The detailed design, the feasibility assessment, and the verified
+provider facts are in docs/architecture/infrastructure-design.md. This
+section records which parts are decided and which are only proposed.
+
+### 8.1 Confirmed
+
+-   Files upload directly from the browser to Cloudflare R2 through
+    backend-generated presigned URLs. File contents never pass through
+    Vercel Functions.
+-   The 25 MB limit and the PDF, DOC, and DOCX restriction are preserved.
+-   The backend verifies upload completion and metadata, and validates
+    file ownership, MIME type, extension, and file signature.
+-   Backup retention (30 daily, 12 monthly) is preserved and is not
+    reduced without Product Owner approval.
+-   The 02:00 backup, the configured daily reminder time, and catch-up
+    backup after downtime are preserved. Vercel Hobby Cron is not assumed
+    to provide exact-time scheduling.
+-   Scheduled endpoints are protected with a secret and idempotency
+    controls. Backup execution is recorded and verified.
+-   Cookie-based authentication is kept where technically appropriate,
+    with HttpOnly, Secure, SameSite, CSRF protection, and origin
+    validation.
+-   R2 storage, Class A, and Class B usage are monitored. User files and
+    backup archives stay logically separate. There are no automatic
+    upgrades, and paid usage needs explicit Product Owner approval.
+
+### 8.2 Proposed, awaiting approval
+
+-   Backups store a manifest plus one copy of each unique file, keyed by
+    content checksum, in a separate bucket, instead of a full file
+    archive per backup. Deleted files are kept until no retained backup
+    references them.
+-   Backups run in a GitHub Actions workflow.
+-   A Cloudflare Worker cron trigger is the external scheduler, using a
+    schedule kept in a small R2 object so the database is not polled.
+-   The API is proxied under the frontend's address with Vercel
+    Rewrites, which requires hosting the frontend on Vercel.
+-   New uploads are refused when stored data nears the free allowance.
+-   Technical tables are added for job idempotency.
+
+### 8.3 Open technical questions
 
 1.  NestJS compatibility. Vercel supports NestJS as a single function
     with a 250 MB bundle limit. This project's setup (NestJS 12, ESM,
     Prisma 7, Argon2) needs a trial deployment.
-2.  File uploads. A 25 MB file exceeds the 4.5 MB request limit. One
-    option: the backend issues a short-lived presigned URL, the browser
-    uploads directly to the private bucket, and the backend validates
-    the stored object before accepting it. Credentials stay on the
-    backend, but this changes the rule that R2 is accessed only from the
-    backend. Downloads need short-lived links or streamed responses.
-3.  Daily reminder. A user-configurable reminder time cannot be met by a
-    once-a-day cron job, so another trigger is needed. If that trigger
-    queries the database frequently, Neon may never suspend: 0.25 CU for
-    a whole month is about 183 CU-hours, above the 100 included.
-4.  Scheduled backups. Vercel cron cannot start exactly at 02:00, and the
-    time zone for 02:00 must be confirmed. The database dump and files
-    archive must fit within 300 seconds, and the availability of pg_dump
-    in the function runtime is unverified. One option is a scheduled
-    GitHub Actions workflow, which can be late or skipped and needs
-    database and R2 credentials stored in GitHub.
-5.  Catch-up backup and restore. Serverless hosting has no reliable
-    "startup after downtime" event, so the catch-up check needs another
-    trigger. It must also be decided where a full restore runs.
-6.  Backup storage. Retention of 30 daily and 12 monthly backups means up
-    to 42 copies of the files archive. Within 10 GB, user files must stay
-    at roughly 230 MB or less, even before database dumps, assuming PDFs
-    compress little. Options include storing each unchanged file once and
-    referencing it from every backup, or approving paid storage. The
-    retention policy itself is unchanged.
-7.  Login cookies. Default vercel.app and pages.dev addresses make the
-    frontend and API cross-site, so SameSite=Lax or Strict cookies are
-    not sent with API requests. Options include proxying the API under
-    the frontend's address, or a custom domain, which has a cost.
-8.  Serverless state and connections. Rate limiting, lockout, and audit
-    events must be stored in the database, not in memory or short-lived
-    logs. Proposed: Neon's pooled connection for the application and a
-    direct connection for migrations.
-9.  Charge protection. Confirm whether R2 requires a payment method and
-    whether a hard spending limit is available. Alerts alone do not stop
-    charges.
-10. Remaining selections. Choose the frontend host and the database and
+2.  Scheduler. Neither Cloudflare nor cron-job.org documents how closely
+    a run follows its scheduled time. Measure it, together with GitHub
+    workflow start latency.
+3.  Time zone. The time zone for the 02:00 backup and the daily reminder
+    is not specified.
+4.  Backup storage. Replacing the file archive requires approval. Within
+    10 GB, a full archive in every backup limits user files to about 220
+    MB, while single copies allow about 4.5 GB. Measure real file and
+    dump sizes before finalizing.
+5.  Proxy behavior. Cookie, Origin, and Host pass-through and quota
+    accounting for Vercel Rewrites are undocumented and must be tested
+    in the deployed environment.
+6.  R2 gaps. R2 does not verify SHA-256 at upload, and no exact-length
+    enforcement is documented, so the backend checks size and checksum
+    after upload. Cross-bucket copy, write-only tokens, usage alerts, and
+    spending caps are not documented.
+7.  Charge protection. Enabling R2 requires an R2 subscription checkout.
+    Confirm whether a payment method is required and whether a hard
+    spending limit exists before creating the account.
+8.  Serverless state and connections. Rate limiting, lockout, audit
+    events, and job results must be stored in the database, not in memory
+    or short-lived logs. Proposed: Neon's pooled connection for the
+    application and a direct connection for migrations.
+9.  Remaining selections. Choose the frontend host and the database and
     function regions.
