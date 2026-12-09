@@ -1,32 +1,51 @@
-# React + TypeScript + Vite
+# Learning OS — Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React 19 + TypeScript single-page app built with Vite. Requirements are in
+[`../docs/SRS.md`](../docs/SRS.md).
 
-Currently, two official plugins are available:
+## Stack
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+React 19, TypeScript, Vite 8, Redux Toolkit with RTK Query, React Router,
+Zod, Vitest + React Testing Library, Playwright (installed, not configured
+yet), oxlint.
 
-## React Compiler
+## Setup
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+cd frontend
+npm ci
+cp .env.example .env.local   # optional; defaults work for local development
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+`VITE_*` variables are embedded in the browser bundle, so never put secrets
+in them. API requests go to `VITE_API_BASE_URL` (default `/api`, a
+same-origin path).
+
+## Scripts
+
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Start the Vite dev server |
+| `npm run build` | Type-check (`tsc -b`) and build to `dist/` |
+| `npm run preview` | Serve the production build locally |
+| `npm run lint` | oxlint |
+| `npm test` | Run Vitest once |
+| `npm run test:watch` | Vitest in watch mode |
+
+## Structure
+
+```text
+src/
+├── app/          store, typed hooks, router, navigation list
+├── components/   shared UI (layout, placeholders)
+├── services/     RTK Query API slice (`api.ts`)
+└── test/         Vitest setup
+```
+
+- The sidebar and the routes are both generated from
+  `src/app/navigation.ts`, in the order approved in the SRS.
+- Feature modules add endpoints with `api.injectEndpoints(...)` so the store
+  keeps a single RTK Query cache.
+- Every section is currently a placeholder page.
+- Tests sit beside the code as `*.test.ts(x)`.
