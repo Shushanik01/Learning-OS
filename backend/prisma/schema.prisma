@@ -173,6 +173,10 @@ model Topic {
   @@unique([id, directionId])
   // Sibling names are unique per parent. The migration creates this index
   // with NULLS NOT DISTINCT so root topics (parent NULL) are covered too.
+  // WARNING: Prisma cannot see NULLS NOT DISTINCT. If you change these columns,
+  // the generated migration will drop and recreate the index as a plain
+  // UNIQUE INDEX; re-add NULLS NOT DISTINCT by hand. CI checks it
+  // (prisma/verify-hand-written-constraints.sql).
   @@unique([directionId, parentTopicId, name], map: "topics_sibling_name_key")
   @@index([directionId])
   @@index([parentTopicId])

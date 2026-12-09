@@ -47,6 +47,11 @@ as their modules are added. Never commit `.env`.
   hand-written constraints Prisma cannot express (CHECKs, case-insensitive
   tag uniqueness, `NULLS NOT DISTINCT`). When you change the schema, keep
   those statements.
+- Prisma does not see those hand-written objects: a dropped or weakened one
+  produces no drift. When a migration touches `topics`, `tags` or the file
+  tables, re-check them by hand. CI runs
+  `prisma/verify-hand-written-constraints.sql` and a schema-drift check
+  after applying the migrations.
 - Requires PostgreSQL 15 or newer.
 - The schema currently covers the core data model, authentication, settings
   and activity history. Other tables are added with their modules.

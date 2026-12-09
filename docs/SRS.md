@@ -1026,8 +1026,9 @@ Software Engineering, AI Engineering, and Cloud & DevOps. It must appear
 as a top-level item in the main Sidebar, not as a subsection of CS
 Fundamentals or Software Engineering.
 
-The exact placement/order of Cyber Security within the Sidebar remains
-open and will be decided by the Product Owner.
+Placement: approved later as item 8 in the Sidebar order, between Data
+Structures & Algorithms and Interview Preparation (see "Sidebar ---
+Updated Order" in the Consolidated Technical Decisions addendum).
 
 ## 2. Cyber Security Learning Scope
 
@@ -1138,8 +1139,9 @@ Desktop and mobile phone layouts are both required.
 ## Security
 
 Passwords are hashed, never plaintext. Three failed login attempts
-trigger rate limiting. CSRF protection, file validation, audit logging,
-and database migration management are required.
+trigger a 3-hour lockout (approved; see "Finalized Hosting, Storage, and
+Security Decisions", sections 1 and 5). CSRF protection, file validation,
+audit logging, and database migration management are required.
 
 ## Sidebar --- Updated Order
 
@@ -1174,9 +1176,11 @@ Authenticator does not manage this server-side key.
 Recovery codes: 10 single-use recovery codes; store only secure hashes,
 show once at generation, and invalidate old codes when regenerated.
 
-Rate limiting: Three failed login attempts followed by a recommended
-15-minute cooldown. Add separate throttling for TOTP and recovery-code
-attempts; use generic error messages.
+Rate limiting: SUPERSEDED. The earlier proposal of a 15-minute cooldown
+after three failed login attempts is replaced by the Product Owner's
+approved 3-hour lockout (see "Finalized Hosting, Storage, and Security
+Decisions", sections 1 and 5). Still proposed: separate throttling for
+TOTP and recovery-code attempts, and generic error messages.
 
 CSRF: Enable CSRF protection for cookie-based authentication. Use
 Secure, HttpOnly, SameSite cookies and validate request origin where
@@ -1210,14 +1214,20 @@ computer to be on and reachable for phone access.
 
 ## Remaining Open Questions
 
--   Confirm the proposed 25 MB per-file limit.
--   Confirm the proposed 15-minute cooldown after three failed login
-    attempts.
--   Confirm 10 recovery codes and 12-month audit-log retention.
+Resolved by the "Finalized Hosting, Storage, and Security Decisions"
+addendum (no longer open):
+
+-   25 MB per-file limit: confirmed.
+-   Login lockout: 3 hours after three failed attempts. This replaces the
+    15-minute cooldown that was proposed earlier.
+-   10 recovery codes and 12-month audit-log retention: confirmed.
+-   Deleting a linked Note or Topic: the Review Item is preserved and the
+    deleted source relationship is detached.
+
+Still open:
+
 -   Set the daily reminder time and timezone behavior; 10:00 AM was only
     an example.
--   Choose database relationship behavior when linked Notes or Topics
-    are deleted: restrict, cascade, or detach Review Items.
 
 ## Development & Engineering Decisions
 

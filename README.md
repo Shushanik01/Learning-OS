@@ -631,7 +631,7 @@ It defines:
 
 See [`docs/SRS.md`](docs/SRS.md) for the consolidated requirements.
 
-Hosting, storage, backup, and scheduling design is in [`docs/architecture/infrastructure-design.md`](docs/architecture/infrastructure-design.md). It includes the free-tier feasibility assessment.
+Hosting, storage, backup, and scheduling design is in [`docs/architecture/infrastructure-design.md`](docs/architecture/infrastructure-design.md). It includes the free-tier feasibility assessment. The proposed API prefix and proxy agreement is in [`docs/architecture/api-routing.md`](docs/architecture/api-routing.md).
 
 Other implementation-specific documentation and architecture decisions will be added as the project evolves.
 

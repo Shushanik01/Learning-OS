@@ -255,7 +255,7 @@ Default `vercel.app` and `pages.dev` addresses make the frontend and API cross-s
 | `Set-Cookie`, `Cookie`, `Origin`, and `Host` handling through the proxy. | **Unverified** |
 | How proxied requests count against Hobby quotas. | **Unverified** |
 
-This approach requires the frontend to be hosted on Vercel. The Cloudflare Pages alternative has not been evaluated. Choosing it would settle the frontend host question.
+This approach requires the frontend to be hosted on Vercel. The Cloudflare Pages alternative has not been evaluated. Choosing it would settle the frontend host question. The path and prefix rules for this proxy are proposed in [api-routing.md](api-routing.md).
 
 ### 7.2 Cookie and CSRF settings (Proposed)
 
