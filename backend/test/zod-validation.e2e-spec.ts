@@ -66,7 +66,7 @@ describe('Global ZodValidationPipe (e2e)', () => {
       .post('/test-validation')
       .send({ name: '' })
       .expect(400);
-    expect(res.body.message).toEqual([expect.stringMatching(/^name: /)]);
+    expect(res.body.errors).toEqual([expect.stringMatching(/^name: /)]);
   });
 
   it('answers 400 for an undeclared property', async () => {
