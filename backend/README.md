@@ -64,3 +64,4 @@ as their modules are added. Never commit `.env`.
 - ESM: relative imports end in `.js`; there is no `__dirname`.
 - Unit tests sit beside the code as `*.spec.ts`. Tests use `vi.fn()`.
 - Environment variables are validated at startup in `src/config/env.ts`.
+- Request input is validated by a global Zod pipe (`src/common/pipes/zod-validation.pipe.ts`). Declare a schema on every body, query and param: `@Body({ schema })`, `@Query({ schema })`, `@Param('id', { schema: z.uuid() })`. Object schemas use `z.strictObject` so unknown keys are rejected; an input without a schema answers 500.
