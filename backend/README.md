@@ -19,9 +19,33 @@ cp .env.example .env     # then fill in values
 npm run prisma:generate  # generates src/generated/prisma (git-ignored)
 ```
 
-Required now: `DATABASE_URL`. `DIRECT_DATABASE_URL` is needed for migrations.
-The remaining variables in `.env.example` are planned and will be validated
-as their modules are added. Never commit `.env`.
+## Configuration
+
+Variables are validated at startup by `src/config/env.ts` (Zod). A missing or
+malformed value stops the app with an error that names the variable and the
+rule, never the value. `.env.example` lists every planned variable and marks
+the ones that are validated. Never commit `.env`.
+
+| Variable | Rule |
+|---|---|
+| `DATABASE_URL` | Always required; a `postgres://` or `postgresql://` URL |
+| `NODE_ENV`, `PORT` | Optional; default `development` and `3000` |
+| `DIRECT_DATABASE_URL` | Used by Prisma migrations only (read in `prisma.config.ts`) |
+| `APP_ORIGIN` | Origin with no path (`https://app.example.com`); `https` in production |
+| `SESSION_SECRET`, `ORIGIN_SECRET`, `JOB_HMAC_SECRET` | 32+ characters |
+| `TOTP_ENCRYPTION_KEY` | Base64 of exactly 32 bytes |
+
+Outside production `APP_ORIGIN` and the four secrets may be left empty (an
+empty `KEY=` means unset), but a value that is set is always checked. **In
+production all five are required.** When a module starts using one of them it
+should make it required in every environment, and new variables are added to
+the schema in the same change that first reads them.
+
+Production values are set as Environment Variables in the hosting dashboard
+(Vercel), not in a file. Generate a secret with
+`node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`.
+Read configuration through `ConfigService<Env, true>`, not `process.env`
+(`prisma.config.ts` is the one exception: the Prisma CLI runs outside Nest).
 
 ## Scripts
 

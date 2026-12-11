@@ -20,7 +20,9 @@ npm run dev
 
 `VITE_*` variables are embedded in the browser bundle, so never put secrets
 in them. API requests go to `VITE_API_BASE_URL` (default `/api`, a
-same-origin path).
+same-origin path). They are validated once at startup in
+`src/config/env.ts`; a malformed value fails the app immediately, and code
+reads `env` from there instead of `import.meta.env`.
 
 ## Scripts
 

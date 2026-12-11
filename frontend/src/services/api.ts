@@ -1,4 +1,5 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
+import { env } from '../config/env'
 
 /**
  * Single RTK Query API slice. Feature modules add their endpoints with
@@ -10,7 +11,7 @@ import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
 export const api = createApi({
   reducerPath: 'api',
   baseQuery: fetchBaseQuery({
-    baseUrl: import.meta.env.VITE_API_BASE_URL ?? '/api',
+    baseUrl: env.VITE_API_BASE_URL,
     credentials: 'same-origin',
   }),
   tagTypes: [],
