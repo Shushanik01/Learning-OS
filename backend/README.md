@@ -65,3 +65,4 @@ as their modules are added. Never commit `.env`.
 - Unit tests sit beside the code as `*.spec.ts`. Tests use `vi.fn()`.
 - Environment variables are validated at startup in `src/config/env.ts`.
 - Request input is validated by a global Zod pipe (`src/common/pipes/zod-validation.pipe.ts`). Declare a schema on every body, query and param: `@Body({ schema })`, `@Query({ schema })`, `@Param('id', { schema: z.uuid() })`. Object schemas use `z.strictObject` so unknown keys are rejected; an input without a schema answers 500.
+- Logging is `nestjs-pino` (`src/config/logger.config.ts`): JSON lines in production, `pino-pretty` in development, silent in tests. Each request gets a server-generated id, returned as `X-Request-Id` and as `requestId` in error bodies. Only method, path and status are logged per request (no headers, bodies or query strings). Use Nest's `Logger`; never log secrets by hand, the redaction list in the config is a safety net only.

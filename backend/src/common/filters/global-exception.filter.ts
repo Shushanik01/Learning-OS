@@ -106,8 +106,8 @@ export function resolveError(exception: unknown): ResolvedError {
 
 /**
  * Catches every exception thrown while handling a request and answers with
- * ErrorResponseBody. Server errors are logged in full; the client only ever
- * sees the public shape plus a requestId to quote.
+ * ErrorResponseBody. Server errors are logged in full (message and stack); the
+ * client only ever sees the public shape plus a requestId to quote.
  */
 @Catch()
 export class GlobalExceptionFilter implements ExceptionFilter {
@@ -121,18 +121,23 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     const request = ctx.getRequest<unknown>();
     const response = ctx.getResponse<unknown>();
 
-    const requestId = randomUUID(); // never trust a client-supplied id
+    // The request logger (see config/logger.config.ts) assigns req.id, so the id
+    // in the error body is the id on every log line of this request.
+    const assigned = (request as { id?: unknown }).id;
+    const requestId = typeof assigned === 'string' ? assigned : randomUUID();
     const resolved = resolveError(exception);
-    const path = String(httpAdapter.getRequestUrl(request)).split('?')[0];
-    const where = `${httpAdapter.getRequestMethod(request)} ${path} [${requestId}]`;
 
+    // Only server errors are logged here, with the stack. Client errors (4xx)
+    // are already logged by the request logger with their status and path.
     if (resolved.statusCode >= 500) {
-      this.logger.error(
-        `${where} ${exception instanceof Error ? exception.message : String(exception)}`,
-        exception instanceof Error ? exception.stack : undefined,
-      );
-    } else {
-      this.logger.warn(`${where} -> ${resolved.statusCode} ${resolved.code}`);
+      this.logger.error({
+        err:
+          exception instanceof Error ? exception : new Error(String(exception)),
+        requestId,
+        method: httpAdapter.getRequestMethod(request),
+        path: String(httpAdapter.getRequestUrl(request)).split('?')[0],
+        statusCode: resolved.statusCode,
+      });
     }
 
     if (httpAdapter.isHeadersSent(response)) {

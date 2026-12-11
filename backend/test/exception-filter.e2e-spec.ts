@@ -129,16 +129,20 @@ describe('GlobalExceptionFilter (e2e)', () => {
     expect(JSON.stringify(res.body)).not.toContain('hunter2');
 
     expect(errorLog).toHaveBeenCalledTimes(1);
-    const [message, stack] = errorLog.mock.calls[0];
-    expect(message).toContain('GET /test-errors/boom');
-    expect(message).toContain(res.body.requestId);
-    expect(stack).toContain('Error:');
+    const [entry] = errorLog.mock.calls[0];
+    expect(entry).toMatchObject({
+      requestId: res.body.requestId,
+      method: 'GET',
+      path: '/test-errors/boom',
+      statusCode: 500,
+    });
+    expect(entry.err.stack).toContain('Error:');
   });
 
-  it('logs client errors as warnings without a stack', async () => {
+  it('leaves client errors to the request logger', async () => {
     await request(app.getHttpServer()).get('/nope').expect(404);
     expect(errorLog).not.toHaveBeenCalled();
-    expect(warnLog).toHaveBeenCalledTimes(1);
+    expect(warnLog).not.toHaveBeenCalled();
   });
 
   it('sends the requestId in the body and the X-Request-Id header, ignoring a client one', async () => {
@@ -149,10 +153,5 @@ describe('GlobalExceptionFilter (e2e)', () => {
     expect(res.headers['x-request-id']).toBe(res.body.requestId);
     expect(res.body.requestId).not.toBe('attacker-chosen');
     expect(res.body.requestId).toMatch(/^[0-9a-f-]{36}$/);
-  });
-
-  it('does not log the query string', async () => {
-    await request(app.getHttpServer()).get('/nope?token=s3cret').expect(404);
-    expect(warnLog.mock.calls[0][0]).not.toContain('s3cret');
   });
 });
