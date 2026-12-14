@@ -9,6 +9,7 @@ import { ZodValidationPipe } from './common/pipes/zod-validation.pipe.js';
 import { type Env, validateEnv } from './config/env.js';
 import { createLoggerParams } from './config/logger.config.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { HealthModule } from './health/health.module.js';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
         createLoggerParams(config.get('NODE_ENV', { infer: true })),
     }),
     PrismaModule,
+    HealthModule,
   ],
   controllers: [AppController],
   providers: [
