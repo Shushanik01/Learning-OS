@@ -83,6 +83,31 @@ Read configuration through `ConfigService<Env, true>`, not `process.env`
   committed. Run `npm run prisma:generate` after installing or changing the
   schema (`npm run build` does it for you).
 
+### Verifying the database
+
+`npm run db:verify` checks the database foundation on a real PostgreSQL. It
+needs `TEST_DATABASE_URL`, pointing at an **empty, disposable** database whose
+name ends in `_test`, `_ci` or `_verify` (for example
+`postgresql://user:pass@localhost:5432/learning_os_test`). The suite empties
+every table, so it refuses any other name, and Prisma's CLI is pointed at that
+same database for the whole run. It stops at the first failing step:
+
+1. `prisma migrate deploy` applies every migration.
+2. `prisma migrate diff --exit-code`: the migrated database has no drift from
+   `schema.prisma` (exit code 2 on any difference).
+3. `prisma/verify-hand-written-constraints.sql`: the objects Prisma cannot see
+   still exist.
+4. `npm run test:db` (`test/db/`): the constraints actually *behave*: sibling
+   topic names (roots included), case-insensitive tags, colour and file-size
+   CHECKs, same-direction parent rule, RESTRICT and cascades, and that real
+   database errors become the right API errors (409 / 404 / 500). It also boots
+   the whole app and calls `/health/ready`.
+
+CI runs steps 1-3 and then `npm run test:db` against its PostgreSQL service.
+Locally, start any PostgreSQL 15+ (for example
+`docker run -e POSTGRES_PASSWORD=pw -p 5432:5432 postgres:17`), create the
+database, and run the command.
+
 ## Conventions
 
 - ESM: relative imports end in `.js`; there is no `__dirname`.
