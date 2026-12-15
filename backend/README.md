@@ -101,7 +101,7 @@ same database for the whole run. It stops at the first failing step:
    topic names (roots included), case-insensitive tags, colour and file-size
    CHECKs, same-direction parent rule, RESTRICT and cascades, and that real
    database errors become the right API errors (409 / 404 / 500). It also boots
-   the whole app and calls `/health/ready`.
+   the whole app and calls `/api/health/ready`.
 
 CI runs steps 1-3 and then `npm run test:db` against its PostgreSQL service.
 Locally, start any PostgreSQL 15+ (for example
@@ -113,5 +113,6 @@ database, and run the command.
 - ESM: relative imports end in `.js`; there is no `__dirname`.
 - Unit tests sit beside the code as `*.spec.ts`. Tests use `vi.fn()`.
 - Environment variables are validated at startup in `src/config/env.ts`.
+- Routes live under the `/api` prefix, except `/internal/*` (scheduler job endpoints, signed, never proxied). HTTP setup (prefix, CORS, JSON 404 for unknown paths) is in `src/config/http.ts` and is shared by `main.ts` and the e2e tests: call `configureHttp(app, ...)` before `app.init()` and `finalizeHttp(app)` after it. CORS allows only `APP_ORIGIN`. Details: `docs/architecture/api-routing.md`.
 - Request input is validated by a global Zod pipe (`src/common/pipes/zod-validation.pipe.ts`). Declare a schema on every body, query and param: `@Body({ schema })`, `@Query({ schema })`, `@Param('id', { schema: z.uuid() })`. Object schemas use `z.strictObject` so unknown keys are rejected; an input without a schema answers 500.
 - Logging is `nestjs-pino` (`src/config/logger.config.ts`): JSON lines in production, `pino-pretty` in development, silent in tests. Each request gets a server-generated id, returned as `X-Request-Id` and as `requestId` in error bodies. Only method, path and status are logged per request (no headers, bodies or query strings). Use Nest's `Logger`; never log secrets by hand, the redaction list in the config is a safety net only.

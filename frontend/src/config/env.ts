@@ -5,7 +5,6 @@ import { z } from 'zod'
  * browser bundle, so nothing secret may be read here.
  */
 const envSchema = z.object({
-  // A path on the same origin ("/api") or a full URL. Never empty.
   VITE_API_BASE_URL: z
     .string()
     .regex(
@@ -32,5 +31,4 @@ export function parseEnv(source: Record<string, unknown>): Env {
   return result.data
 }
 
-/** Validated once at startup: a bad value fails the app immediately. */
 export const env = parseEnv(import.meta.env)

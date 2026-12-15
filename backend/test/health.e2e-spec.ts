@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
+import { configureHttp } from './../src/config/http.js';
 import { PrismaService } from './../src/prisma/prisma.service.js';
 
 // A plain object, not vi.fn(): a vi.fn() that rejects makes Vitest report the
@@ -36,6 +37,7 @@ describe('Health (e2e)', () => {
       .compile();
 
     app = moduleFixture.createNestApplication();
+    configureHttp(app, { appOrigin: undefined });
     await app.init();
   });
 
@@ -50,20 +52,20 @@ describe('Health (e2e)', () => {
 
   it('live answers 200 without querying the database', async () => {
     databaseUp = false;
-    const res = await request(app.getHttpServer()).get('/health/live').expect(200);
+    const res = await request(app.getHttpServer()).get('/api/health/live').expect(200);
     expect(res.body.status).toBe('ok');
     expect(queries).toBe(0);
   });
 
   it('ready answers 200 when the database responds', async () => {
-    const res = await request(app.getHttpServer()).get('/health/ready').expect(200);
+    const res = await request(app.getHttpServer()).get('/api/health/ready').expect(200);
     expect(res.body.info.database.status).toBe('up');
     expect(queries).toBe(1);
   });
 
   it('ready answers 503 in the common error shape when the database is down', async () => {
     databaseUp = false;
-    const res = await request(app.getHttpServer()).get('/health/ready').expect(503);
+    const res = await request(app.getHttpServer()).get('/api/health/ready').expect(503);
     expect(res.body).toMatchObject({ statusCode: 503, code: 'INTERNAL_ERROR' });
     expect(JSON.stringify(res.body)).not.toContain('connection refused');
   });

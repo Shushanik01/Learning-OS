@@ -38,8 +38,6 @@ function codeFor(status: number): string {
   );
 }
 
-// database error response
-
 function fromPrisma(
   error: Prisma.PrismaClientKnownRequestError,
 ): ResolvedError | undefined {
@@ -67,10 +65,6 @@ function fromPrisma(
   }
 }
 
-/**
- * Turns anything that can be thrown into the public error shape. Pure, so the
- * mapping is testable without an HTTP server.
- */
 export function resolveError(exception: unknown): ResolvedError {
   if (exception instanceof HttpException) {
     const statusCode = exception.getStatus();
@@ -104,11 +98,6 @@ export function resolveError(exception: unknown): ResolvedError {
   return INTERNAL_ERROR;
 }
 
-/**
- * Catches every exception thrown while handling a request and answers with
- * ErrorResponseBody. Server errors are logged in full (message and stack); the
- * client only ever sees the public shape plus a requestId to quote.
- */
 @Catch()
 export class GlobalExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(GlobalExceptionFilter.name);

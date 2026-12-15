@@ -5,10 +5,9 @@ import { PrismaClient } from '../generated/prisma/client.js';
 import type { Env } from '../config/env.js';
 
 /**
- * Prisma 7 talks to PostgreSQL through a driver adapter. The pooled
- * DATABASE_URL is used at runtime; migrations use DIRECT_DATABASE_URL
- * (see prisma.config.ts). The connection is opened lazily on first query,
- * which suits Neon's scale-to-zero compute.
+ * Runtime uses the pooled DATABASE_URL; migrations use DIRECT_DATABASE_URL
+ * (prisma.config.ts). The connection opens lazily on the first query, which
+ * suits Neon's scale-to-zero compute.
  */
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleDestroy {

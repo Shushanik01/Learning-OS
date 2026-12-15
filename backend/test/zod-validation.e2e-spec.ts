@@ -9,7 +9,6 @@ import { PrismaService } from './../src/prisma/prisma.service.js';
 const CreateThingSchema = z.strictObject({ name: z.string().min(1).max(20) });
 const ListQuerySchema = z.strictObject({ page: z.coerce.number().int().min(1) });
 
-// Test-only routes: they prove the pipe applies globally, with no per-route setup.
 @Controller('test-validation')
 class TestValidationController {
   @Post()

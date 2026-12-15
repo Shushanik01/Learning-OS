@@ -128,6 +128,39 @@ model TotpRecoveryCode {
   @@map("totp_recovery_codes")
 }
 
+enum SecurityEventType {
+  LOGIN_SUCCESS
+  LOGIN_FAILED
+  LOGOUT
+
+  PASSWORD_CHANGED
+  PASSWORD_RESET
+
+  TOTP_ENABLED
+  TOTP_DISABLED
+  TOTP_VERIFICATION_FAILED
+
+  RECOVERY_CODE_USED
+
+  ACCOUNT_LOCKED
+  ACCOUNT_UNLOCKED
+}
+
+model SecurityAuditEvent {
+  id        String            @id @default(uuid()) @db.Uuid
+  userId    String?           @map("user_id") @db.Uuid
+  type      SecurityEventType
+  ipAddress String?           @map("ip_address")
+  userAgent String?           @map("user_agent")
+  metadata  Json?
+  createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([userId, createdAt])
+  @@index([type, createdAt])
+  @@map("security_audit_events")
+}
+
+
 // ---------------------------------------------------------------------------
 // Core data model (SRS section 3)
 // ---------------------------------------------------------------------------

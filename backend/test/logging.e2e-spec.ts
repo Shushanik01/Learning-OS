@@ -31,7 +31,6 @@ describe('Structured logging (e2e)', () => {
   const lines: Line[] = [];
 
   beforeAll(async () => {
-    // Production settings, with the JSON output captured instead of printed.
     const destination = new Writable({
       write(chunk, _encoding, done) {
         lines.push(JSON.parse(String(chunk)));
@@ -121,7 +120,6 @@ describe('Structured logging (e2e)', () => {
     });
     expect(failure?.err.stack).toContain('database exploded');
     expect(lines.filter((l) => l.requestId)).toHaveLength(1);
-    // The same id appears on the request's own log line, so one id finds both.
     expect((await completedLine()).req.id).toBe(res.body.requestId);
     expect(JSON.stringify(res.body)).not.toContain('database exploded');
   });

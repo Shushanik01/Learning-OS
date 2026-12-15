@@ -1,18 +1,8 @@
 #!/usr/bin/env node
 /**
- * Database Foundation verification (`npm run db:verify`).
- *
- * Runs, in order, against ONE disposable PostgreSQL database named by
- * TEST_DATABASE_URL:
- *   1. every migration applies (prisma migrate deploy);
- *   2. the migrated database has no drift from schema.prisma;
- *   3. the hand-written constraints Prisma cannot see are present;
- *   4. constraints, relations, defaults and error mapping behave as designed
- *      (Vitest suite in test/db/).
- * It stops at the first failing step and exits non-zero.
- *
- * Safety: the Vitest suite empties every table, so the database name must end
- * in _test, _ci or _verify. This is the same rule as test/db/guard.ts.
+ * Database verification (`npm run db:verify`); the four steps are in README.md.
+ * The Vitest step empties every table, so the database name must end in
+ * _test, _ci or _verify (same rule as test/db/guard.ts).
  */
 import { spawnSync } from 'node:child_process';
 

@@ -2,8 +2,6 @@ import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_PIPE } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { LoggerModule } from 'nestjs-pino';
-import { AppController } from './app.controller.js';
-import { AppService } from './app.service.js';
 import { GlobalExceptionFilter } from './common/filters/global-exception.filter.js';
 import { ZodValidationPipe } from './common/pipes/zod-validation.pipe.js';
 import { type Env, validateEnv } from './config/env.js';
@@ -22,11 +20,8 @@ import { HealthModule } from './health/health.module.js';
     PrismaModule,
     HealthModule,
   ],
-  controllers: [AppController],
   providers: [
-    AppService,
     { provide: APP_PIPE, useClass: ZodValidationPipe },
-    // Every error answers in one shape; see global-exception.filter.ts.
     { provide: APP_FILTER, useClass: GlobalExceptionFilter },
   ],
 })

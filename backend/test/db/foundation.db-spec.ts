@@ -5,7 +5,6 @@ import { createPrismaService, errorOf, truncateAll } from './helpers.js';
 
 const prisma = createPrismaService();
 
-/** True if `error` is Prisma's known-request error with this code. */
 function isPrismaCode(error: unknown, code: string): boolean {
   return (
     error instanceof Prisma.PrismaClientKnownRequestError && error.code === code
@@ -88,14 +87,12 @@ describe('Database foundation', () => {
       );
       expect(isPrismaCode(dupRoot, 'P2002')).toBe(true);
 
-      // Allowed: other direction, or the same name one level down.
       await prisma.topic.create({ data: { directionId: b.id, name: 'Intro' } });
       const child = await prisma.topic.create({
         data: { directionId: a.id, parentTopicId: root.id, name: 'Intro' },
       });
       expect(child.parentTopicId).toBe(root.id);
 
-      // The same name twice under one parent is a duplicate again.
       const dupChild = await errorOf(
         prisma.topic.create({
           data: { directionId: a.id, parentTopicId: root.id, name: 'Intro' },
@@ -194,7 +191,6 @@ describe('Database foundation', () => {
         ),
       ).toBe(true);
 
-      // Bottom-up works.
       await prisma.topic.delete({ where: { id: child.id } });
       await prisma.topic.delete({ where: { id: parent.id } });
       await prisma.learningDirection.delete({ where: { id: a.id } });

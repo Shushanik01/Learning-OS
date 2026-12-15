@@ -1,8 +1,10 @@
 # API prefix and proxy agreement
 
-Status: **Proposed.** Nothing here is approved or implemented. It must be
-agreed before the first real endpoint is written, because every route, the
-frontend base URL, the cookie rules, and the scheduler depend on it.
+Status: **Partly implemented.** A1, A5, A7 and A8 were requested by the Product
+Owner and are implemented (section 2, marked *Implemented*). Everything else
+is still **Proposed** and must be agreed before the first real endpoint is
+written, because every route, the frontend base URL, the cookie rules, and the
+scheduler depend on it.
 
 Labels follow [infrastructure-design.md](infrastructure-design.md):
 **Confirmed** (decided by the Product Owner), **Proposed** (my recommendation,
@@ -13,25 +15,26 @@ needs approval), **Unverified** (not found in documentation or not tested).
 | Item | Today |
 |---|---|
 | Frontend base URL | `VITE_API_BASE_URL`, default `/api` (relative, same origin) |
-| Backend prefix | None. `GET /` returns a sample response |
+| Backend prefix | `/api` (`src/config/http.ts`). The sample `GET /` route was removed |
+| CORS | Exactly one origin, `APP_ORIGIN`, with credentials (A7) |
 | Same-origin proxy | Proposed (P5), not built, not tested |
 | Job endpoints | Proposed path `/internal/jobs/*`, signed requests |
 
-The frontend already assumes `/api`; the backend does not. Until they agree,
-a proxied `/api/anything` reaches no route.
+The frontend assumes `/api` and the backend now serves it, so a proxied
+`/api/...` reaches the real routes. The production proxy (A2) is still not built; in development the Vite proxy (A8) does the same job.
 
 ## 2. Decisions
 
 | # | Decision | Status |
 |---|---|---|
-| A1 | The user API lives under the global prefix `/api`. | Proposed |
+| A1 | The user API lives under the global prefix `/api`. | **Implemented** |
 | A2 | The proxy **keeps** the prefix: `/api/:path*` is forwarded to `https://<backend>/api/:path*`. Nothing is stripped. | Proposed |
 | A3 | No version segment (`/api/v1`). Frontend and backend ship together, so there is one contract. Add Nest URI versioning later only if a second client appears. | Proposed |
 | A4 | Job endpoints live outside the prefix at `/internal/jobs/*`, are **not** proxied, and are authenticated only by the HMAC signature (design section 6.5). | Proposed |
-| A5 | Liveness endpoint `GET /api/health` returns a static response and **never queries the database**, so monitoring cannot wake Neon. | Proposed |
+| A5 | Two health endpoints. `GET /api/health/live` (liveness) returns a static response and **never queries the database**, so monitoring cannot wake Neon. `GET /api/health/ready` (readiness) runs `SELECT 1` and so **can wake Neon**: it is for deploy checks and smoke tests, never for uptime monitoring. | **Implemented** |
 | A6 | Swagger UI at `/api/docs`, enabled outside production, or behind a signed-in session if it is needed in production. | Proposed, open |
-| A7 | No CORS. Browsers only call same-origin `/api`. | Proposed |
-| A8 | In development, the Vite dev server proxies `/api` to `http://localhost:3000`, so the same relative base URL works locally. | Proposed |
+| A7 | CORS allows **only** `APP_ORIGIN` (never `*`, never a reflected `Origin`), with credentials, methods `GET HEAD POST PUT PATCH DELETE`, request headers `Content-Type` and `Accept`, and `X-Request-Id` exposed. With no `APP_ORIGIN` set, no origin is allowed. In production the browser is same-origin through the proxy, so CORS does not take part; it matters for local development with a direct backend URL and for direct checks. This replaces the earlier "no CORS" proposal. | **Implemented** |
+| A8 | In development, the Vite dev server proxies `/api` to `http://localhost:3000`, so the same relative base URL works locally. | **Implemented** (`frontend/vite.config.ts`, target overridable with `DEV_API_PROXY_TARGET`) |
 
 ### Why keep the prefix (A2)
 
@@ -46,7 +49,8 @@ a proxied `/api/anything` reaches no route.
 | Path | Reached by | Proxied | Auth |
 |---|---|---|---|
 | `/api/**` | Browser (frontend) | Yes | Session cookie, CSRF, origin secret |
-| `/api/health` | Browser, uptime checks | Yes | Origin secret only |
+| `/api/health/live` | Uptime checks | Yes | Origin secret only |
+| `/api/health/ready` | Deploy checks, smoke tests (not monitoring) | Yes | Origin secret only |
 | `/api/docs` | Developer | Yes | See A6 |
 | `/internal/jobs/**` | Scheduler (Worker, GitHub Actions) | No, direct to backend | HMAC signature + timestamp |
 
@@ -55,11 +59,22 @@ It must **not** apply to `/internal/jobs/**`: the scheduler calls the
 backend directly, and it has no proxy to add that header. Without this split
 the two protections from the infrastructure design would block each other.
 
-Backend wiring (after approval), for reference:
+Backend wiring (implemented in `src/config/http.ts`, called from `main.ts`):
 
 ```ts
 app.setGlobalPrefix('api', { exclude: ['internal/{*path}'] });
+app.enableCors(/* only APP_ORIGIN, with credentials */);
 ```
+
+Two details found while building it:
+
+- Nest answers "no such route" itself only for paths **under** the prefix.
+  Anything else (for example `/things`) would get Express's default HTML page,
+  so `finalizeHttp(app)` runs after `app.init()` and sends those requests
+  through the same exception filter. Every unknown path answers the common
+  JSON error shape with a `requestId`.
+- Swagger stays at `/api/docs`; the generated document lists the paths with
+  the prefix (`/api/...`).
 
 ## 4. Proxy configuration
 
@@ -98,17 +113,18 @@ Rewrite target (illustrative, hostnames are placeholders):
 
 Small, in this order:
 
-1. Backend: `setGlobalPrefix('api', { exclude: ['internal/{*path}'] })`, move the
-   sample route under it or remove it, add `GET /api/health`.
-2. Frontend: `server.proxy` for `/api` in `vite.config.ts`; keep
-   `VITE_API_BASE_URL=/api`.
+1. ~~Backend: prefix, remove the sample route, health under the prefix.~~
+   **Done.** `test/http.e2e-spec.ts` covers the prefix, the unprefixed
+   `/internal/*` rule, JSON 404s outside the prefix, and CORS.
+2. ~~Frontend: `server.proxy` for `/api` in `vite.config.ts` (A8).~~ **Done.**
+   Keep `VITE_API_BASE_URL=/api`. Calling the backend directly
+   (`VITE_API_BASE_URL=http://localhost:3000/api` with `APP_ORIGIN=http://localhost:5173`
+   in the backend `.env`) still works and is what CORS is for.
 3. Add `vercel.json` with the rewrite, after Q1 is settled.
-4. Tests: one e2e test that `/api/health` responds and that a route outside
-   the prefix returns 404.
-5. Run the deployed-environment test plan in design section 7.3 before any
+4. Run the deployed-environment test plan in design section 7.3 before any
    authentication code depends on cookies.
 
 ## 7. Approval needed
 
-Please confirm or change A1 to A8 and answer Q5. Q1 to Q4 need a test on a
+Please confirm or change A2 to A4 and A6 (A1, A5, A7 and A8 are implemented) and answer Q5. Q1 to Q4 need a test on a
 deployed Vercel project; they cannot be settled by reading documentation.

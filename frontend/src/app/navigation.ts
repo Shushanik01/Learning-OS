@@ -1,5 +1,4 @@
 export interface NavItem {
-  /** URL path; the Dashboard is the index route. */
   path: string
   label: string
 }

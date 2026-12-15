@@ -6,7 +6,6 @@ const optional = <T extends z.ZodType>(schema: T) =>
 
 const secret = z.string().min(32, 'must be at least 32 characters');
 
-/** Standard base64 that decodes to exactly 32 bytes (an AES-256 key). */
 const aes256Key = z
   .string()
   .refine(
@@ -77,10 +76,7 @@ const envSchema = z
 
 export type Env = z.infer<typeof envSchema>;
 
-/**
- * Used by ConfigModule.forRoot({ validate }). Fails fast at startup. The error
- * names the variables and the rule they broke, never their values.
- */
+/** Error messages name the variable and the rule, never the value. */
 export function validateEnv(config: Record<string, unknown>): Env {
   const result = envSchema.safeParse(config);
   if (!result.success) {

@@ -1,7 +1,6 @@
 import 'dotenv/config';
 import { defineConfig } from 'prisma/config';
 
-// Prisma 7 reads connection settings from this file, not from schema.prisma.
 // Migrations use the direct (non-pooled) connection: schema changes should
 // not go through a pooler.
 export default defineConfig({

@@ -15,7 +15,6 @@ const prismaError = (code: string) =>
     clientVersion: 'test',
   });
 
-// Test-only routes that fail in the ways real routes will.
 @Controller('test-errors')
 class TestErrorsController {
   @Post()
