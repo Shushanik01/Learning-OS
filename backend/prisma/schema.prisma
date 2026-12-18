@@ -95,6 +95,7 @@ model AppUser {
 
   totpSettings  UserTotpSettings?
   recoveryCodes TotpRecoveryCode[]
+  auditEvents   SecurityAuditEvent[]
 
   @@map("app_users")
 }
@@ -128,35 +129,52 @@ model TotpRecoveryCode {
   @@map("totp_recovery_codes")
 }
 
+/// Only events that Phase 1 emits. Adding a value later is a one-line
+/// migration; removing one from a PostgreSQL enum is not, so start small.
 enum SecurityEventType {
+  USER_REGISTERED
   LOGIN_SUCCESS
   LOGIN_FAILED
+  /// An attempt made while the account is locked out.
+  LOGIN_BLOCKED
   LOGOUT
-
-  PASSWORD_CHANGED
-  PASSWORD_RESET
-
   TOTP_ENABLED
-  TOTP_DISABLED
   TOTP_VERIFICATION_FAILED
-
+  RECOVERY_CODES_GENERATED
   RECOVERY_CODE_USED
-
+  RECOVERY_CODE_FAILED
   ACCOUNT_LOCKED
-  ACCOUNT_UNLOCKED
+
+  @@map("security_event_type")
 }
 
+/// Security audit trail, kept 12 months. Never store passwords, emails, TOTP
+/// secrets or codes, recovery codes or session tokens here, not even inside
+/// `metadata`.
 model SecurityAuditEvent {
-  id        String            @id @default(uuid()) @db.Uuid
-  userId    String?           @map("user_id") @db.Uuid
-  type      SecurityEventType
-  ipAddress String?           @map("ip_address")
-  userAgent String?           @map("user_agent")
-  metadata  Json?
-  createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  id             String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// Null for attempts with an unknown email, or after the user was deleted.
+  userId         String?           @map("user_id") @db.Uuid
+  type           SecurityEventType
+  /// Keyed hash (HMAC-SHA-256, hex) of the normalised email. Lets repeated
+  /// attempts on one email be correlated without storing the email itself.
+  identifierHash String?           @map("identifier_hash") @db.VarChar(64)
+  /// Best effort: behind the proxy the real address is unverified (api-routing.md, Q4).
+  ipAddress      String?           @map("ip_address") @db.VarChar(45)
+  /// Sent by the client, so the backend truncates it before saving.
+  userAgent      String?           @map("user_agent") @db.VarChar(255)
+  /// X-Request-Id of the request: links an event to its log lines.
+  requestId      String?           @map("request_id") @db.Uuid
+  metadata       Json?
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  /// SetNull: deleting a user must not delete the security history.
+  user AppUser? @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([userId, createdAt])
   @@index([type, createdAt])
+  // The 12-month purge filters by createdAt alone.
+  @@index([createdAt])
   @@map("security_audit_events")
 }
 
