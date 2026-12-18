@@ -21,6 +21,8 @@ export default defineConfig(({ mode }) => {
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],
       include: ['src/**/*.test.{ts,tsx}'],
+      // An absolute URL, because Node's Request cannot resolve the relative default '/api'.
+      env: { VITE_API_BASE_URL: 'http://api.test/api' },
     },
   }
 })

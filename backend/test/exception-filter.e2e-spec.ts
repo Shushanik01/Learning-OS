@@ -4,6 +4,7 @@ import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { z } from 'zod';
 import { AppModule } from './../src/app.module.js';
+import { AuthGuard } from '../src/auth/auth.guard.js';
 import { Prisma } from './../src/generated/prisma/client.js';
 import { PrismaService } from './../src/prisma/prisma.service.js';
 
@@ -55,6 +56,8 @@ describe('GlobalExceptionFilter (e2e)', () => {
     })
       .overrideProvider(PrismaService)
       .useValue({})
+      .overrideProvider(AuthGuard)
+      .useValue({ canActivate: () => true })
       .compile();
 
     app = moduleFixture.createNestApplication();

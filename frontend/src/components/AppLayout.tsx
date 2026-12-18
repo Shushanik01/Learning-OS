@@ -1,7 +1,16 @@
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useNavigate } from 'react-router'
 import { navItems } from '../app/navigation.ts'
+import { useLogoutMutation } from '../features/auth/authApi.ts'
 
 export function AppLayout() {
+  const navigate = useNavigate()
+  const [logout, { isLoading }] = useLogoutMutation()
+
+  async function onLogout() {
+    const result = await logout()
+    if (!result.error) void navigate('/login', { replace: true })
+  }
+
   return (
     <div className="app-shell">
       <nav className="sidebar" aria-label="Main navigation">
@@ -15,6 +24,9 @@ export function AppLayout() {
             </li>
           ))}
         </ul>
+        <button type="button" className="sidebar-logout" disabled={isLoading} onClick={() => void onLogout()}>
+          Sign out
+        </button>
       </nav>
       <main className="content">
         <Outlet />

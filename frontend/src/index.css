@@ -81,3 +81,62 @@ body {
   font-size: 0.85em;
   opacity: 0.8;
 }
+
+.sidebar-logout {
+  margin-top: 1rem;
+}
+
+.auth-page {
+  max-width: 26rem;
+  margin: 3rem auto;
+  padding: 0 1rem;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.auth-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.auth-form input,
+.auth-form button {
+  font: inherit;
+  padding: 0.5rem 0.6rem;
+}
+
+.form-error {
+  margin: 0;
+  color: #5c1f1f;
+  background: #fdf1f1;
+  border: 1px solid #d9a4a4;
+  border-radius: 6px;
+  padding: 0.6rem 0.9rem;
+}
+
+.link-button {
+  align-self: flex-start;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.recovery-codes {
+  columns: 2;
+  padding-left: 1.2rem;
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}

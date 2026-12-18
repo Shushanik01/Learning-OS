@@ -43,6 +43,8 @@ const envSchema = z
     SESSION_SECRET: optional(secret),
     TOTP_ENCRYPTION_KEY: optional(aes256Key),
     ORIGIN_SECRET: optional(secret),
+    /** One-time token that allows the first registration. Remove it after setup. */
+    SETUP_TOKEN: optional(secret),
     JOB_HMAC_SECRET: optional(secret),
   })
   .superRefine((env, ctx) => {

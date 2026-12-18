@@ -4,6 +4,7 @@ import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { z } from 'zod';
 import { AppModule } from './../src/app.module.js';
+import { AuthGuard } from '../src/auth/auth.guard.js';
 import { PrismaService } from './../src/prisma/prisma.service.js';
 
 const CreateThingSchema = z.strictObject({ name: z.string().min(1).max(20) });
@@ -42,6 +43,8 @@ describe('Global ZodValidationPipe (e2e)', () => {
     })
       .overrideProvider(PrismaService)
       .useValue({})
+      .overrideProvider(AuthGuard)
+      .useValue({ canActivate: () => true })
       .compile();
 
     app = moduleFixture.createNestApplication();

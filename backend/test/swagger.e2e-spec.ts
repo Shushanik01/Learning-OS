@@ -4,6 +4,7 @@ import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { z } from 'zod';
 import { AppModule } from './../src/app.module.js';
+import { AuthGuard } from '../src/auth/auth.guard.js';
 import { setupSwagger } from './../src/config/swagger.js';
 import { PrismaService } from './../src/prisma/prisma.service.js';
 
@@ -24,6 +25,8 @@ async function createApp(nodeEnv: 'development' | 'production') {
   })
     .overrideProvider(PrismaService)
     .useValue({})
+    .overrideProvider(AuthGuard)
+    .useValue({ canActivate: () => true })
     .compile();
 
   const app = moduleFixture.createNestApplication<INestApplication<App>>();

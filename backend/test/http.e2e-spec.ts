@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
+import { AuthGuard } from '../src/auth/auth.guard.js';
 import { configureHttp, finalizeHttp } from './../src/config/http.js';
 import { PrismaService } from './../src/prisma/prisma.service.js';
 
@@ -31,6 +32,8 @@ async function createApp(appOrigin: string | undefined) {
   })
     .overrideProvider(PrismaService)
     .useValue({})
+    .overrideProvider(AuthGuard)
+    .useValue({ canActivate: () => true })
     .compile();
 
   const app = moduleFixture.createNestApplication<INestApplication<App>>();

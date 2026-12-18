@@ -26,8 +26,8 @@ export function buildCorsOptions(appOrigin: Env['APP_ORIGIN']): CorsOptions {
     origin: [appOrigin],
     credentials: true,
     methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'],
-    // Only what the client sends. Add the CSRF header here when it is decided.
-    allowedHeaders: ['Content-Type', 'Accept'],
+    // Only what the client sends.
+    allowedHeaders: ['Content-Type', 'Accept', 'X-CSRF-Token'],
     exposedHeaders: ['X-Request-Id'],
     maxAge: 600,
   };

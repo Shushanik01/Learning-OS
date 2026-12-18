@@ -14,6 +14,12 @@ export default defineConfig({
     testTimeout: 30_000,
     // AppModule validates its environment on import, so the app under test
     // must see the test database as DATABASE_URL before any spec loads.
-    env: { DATABASE_URL: process.env.TEST_DATABASE_URL ?? '' },
+    env: {
+      DATABASE_URL: process.env.TEST_DATABASE_URL ?? '',
+      // The auth module refuses to start without these (fixed test values, not secrets).
+      SESSION_SECRET: 'test-session-secret-test-session-secret',
+      TOTP_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
+      SETUP_TOKEN: 'test-setup-token-test-setup-token-123',
+    },
   },
 });

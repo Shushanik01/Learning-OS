@@ -96,6 +96,7 @@ model AppUser {
   totpSettings  UserTotpSettings?
   recoveryCodes TotpRecoveryCode[]
   auditEvents   SecurityAuditEvent[]
+  sessions      AuthSession[]
 
   @@map("app_users")
 }
@@ -107,6 +108,9 @@ model UserTotpSettings {
   encryptedSecret String    @map("encrypted_secret")
   isEnabled       Boolean   @default(false) @map("is_enabled")
   confirmedAt     DateTime? @map("confirmed_at") @db.Timestamptz(6)
+  /// RFC 6238 time step of the last accepted code. A code whose step is not
+  /// greater than this is rejected, so one code cannot be used twice.
+  lastUsedStep    Int?      @map("last_used_step")
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -127,6 +131,40 @@ model TotpRecoveryCode {
 
   @@index([userId])
   @@map("totp_recovery_codes")
+}
+
+/// Failed-attempt counter for the 3 failures -> 3 hours lockout. Keyed by the
+/// HMAC of the normalised email, NOT by user id, so an unknown email behaves
+/// exactly like a real one and the lockout does not reveal which accounts exist.
+/// Stored in the database so a restart does not clear a lockout.
+model AuthLockout {
+  identifierHash String    @id @map("identifier_hash") @db.VarChar(64)
+  failedCount    Int       @default(0) @map("failed_count")
+  lockedUntil    DateTime? @map("locked_until") @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("auth_lockouts")
+}
+
+/// Server-side session. The browser holds a random token in an HttpOnly
+/// cookie; only its SHA-256 hash is stored, so a database leak does not give
+/// out usable sessions. Idle timeout 14 days (lastSeenAt), absolute 30 days.
+model AuthSession {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String   @map("user_id") @db.Uuid
+  /// SHA-256 (hex) of the cookie token.
+  tokenHash         String   @unique @map("token_hash") @db.VarChar(64)
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  lastSeenAt        DateTime @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+  absoluteExpiresAt DateTime @map("absolute_expires_at") @db.Timestamptz(6)
+  ipAddress         String?  @map("ip_address") @db.VarChar(45)
+  userAgent         String?  @map("user_agent") @db.VarChar(255)
+
+  user AppUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([absoluteExpiresAt])
+  @@map("auth_sessions")
 }
 
 /// Only events that Phase 1 emits. Adding a value later is a one-line
@@ -177,7 +215,6 @@ model SecurityAuditEvent {
   @@index([createdAt])
   @@map("security_audit_events")
 }
-
 
 // ---------------------------------------------------------------------------
 // Core data model (SRS section 3)
