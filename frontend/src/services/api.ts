@@ -17,6 +17,7 @@ export const api = createApi({
       return headers
     },
   }),
-  tagTypes: [],
+  // Cache tags: a write invalidates them, so every query that provides them refetches.
+  tagTypes: ['Direction', 'Topic', 'Note', 'Resource', 'Tag'],
   endpoints: () => ({}),
 })

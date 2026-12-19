@@ -1,0 +1,252 @@
+/* Directions and topics. Colours are mixed from currentColor so light and dark both work. */
+
+.dir-page {
+  max-width: 60rem;
+}
+
+.dir-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.dir-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.dir-swatch {
+  display: inline-block;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+}
+
+.dir-description,
+.topic-description {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.dir-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.dir-progress progress {
+  flex: 1 1 10rem;
+  max-width: 24rem;
+  height: 0.9rem;
+}
+
+.dir-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+
+/* Buttons share one look so the page reads as one calm surface. */
+.dir-page button,
+.dir-page select,
+.dir-page input,
+.dir-page textarea {
+  font: inherit;
+}
+
+.dir-page button {
+  padding: 0.25rem 0.65rem;
+  cursor: pointer;
+}
+
+.dir-page button:disabled {
+  cursor: not-allowed;
+}
+
+.dir-page :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+/* Tabs */
+
+.dir-tablist {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  overflow-x: auto;
+}
+
+.dir-page .dir-tab {
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  padding: 0.5rem 1rem;
+  color: inherit;
+  opacity: 0.75;
+}
+
+.dir-page .dir-tab[aria-selected='true'] {
+  border-bottom-color: currentColor;
+  font-weight: 600;
+  opacity: 1;
+}
+
+.dir-tabpanel {
+  padding-top: 1rem;
+}
+
+/* Forms (direction edit, topic add/edit, move) */
+
+.dir-form,
+.dir-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  max-width: 34rem;
+  margin: 0.5rem 0;
+  padding: 0.75rem;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+}
+
+.dir-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.dir-form input,
+.dir-form select,
+.dir-form textarea {
+  padding: 0.4rem 0.5rem;
+  max-width: 100%;
+}
+
+.dir-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.dir-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.dir-confirm p {
+  margin: 0;
+}
+
+.dir-danger {
+  font-weight: 600;
+}
+
+/* Topic tree */
+
+.topic-panel-header {
+  margin-bottom: 0.75rem;
+}
+
+.topic-empty {
+  opacity: 0.8;
+}
+
+.topic-tree,
+.topic-children {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A small indent plus a guide line keeps deep trees inside a phone screen. */
+.topic-children {
+  margin-left: 0.6rem;
+  padding-left: 0.6rem;
+  border-left: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+}
+
+.topic-node {
+  padding: 0.5rem 0 0.25rem;
+  min-width: 0;
+}
+
+.topic-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+}
+
+.topic-toggle,
+.topic-toggle-spacer {
+  flex: 0 0 1.75rem;
+  width: 1.75rem;
+}
+
+.dir-page .topic-toggle {
+  padding: 0.1rem 0;
+  background: none;
+  border: 0;
+  color: inherit;
+}
+
+.topic-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.topic-badge {
+  display: inline-block;
+  padding: 0 0.5rem;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: 999px;
+  font-size: 0.8rem;
+}
+
+.topic-description,
+.topic-progress {
+  margin: 0.15rem 0 0 2.35rem;
+  font-size: 0.9rem;
+}
+
+.topic-progress {
+  opacity: 0.8;
+}
+
+.topic-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0.4rem 0 0.25rem 2.35rem;
+}
+
+.topic-hint {
+  margin: 0;
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
+@media (max-width: 768px) {
+  .topic-description,
+  .topic-progress,
+  .topic-actions {
+    margin-left: 0;
+  }
+}

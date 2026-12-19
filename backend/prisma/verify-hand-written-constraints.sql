@@ -35,12 +35,29 @@ BEGIN
     'learning_directions_color_hex_check',
     'tags_color_hex_check',
     'topics_not_own_parent_check',
+    'learning_directions_slug_format_check',
     'note_files_file_size_check',
     'resource_files_file_size_check'
   ]) AS expected
   WHERE NOT EXISTS (
     SELECT 1 FROM pg_constraint c WHERE c.conname = expected AND c.contype = 'c'
   );
+
+  -- Topic hierarchy cycles are refused by a trigger (SRS 3.2). Its definition
+  -- is compared too, so a weakened trigger (other timing, event or function)
+  -- fails here; test/db/hierarchy-guards.db-spec.ts checks that it works.
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger t
+    JOIN pg_class c ON c.oid = t.tgrelid
+    WHERE c.relname = 'topics'
+      AND t.tgname = 'topics_prevent_cycle'
+      AND NOT t.tgisinternal
+      AND t.tgenabled <> 'D'
+      AND pg_get_triggerdef(t.oid) LIKE
+        '%BEFORE UPDATE OF parent_topic_id ON public.topics FOR EACH ROW%EXECUTE FUNCTION topics_prevent_cycle()'
+  ) THEN
+    missing := array_append(missing, 'topics_prevent_cycle (trigger on topics)');
+  END IF;
 
   IF array_length(missing, 1) > 0 THEN
     RAISE EXCEPTION 'Hand-written constraints missing from the database: %',

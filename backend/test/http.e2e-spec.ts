@@ -1,7 +1,8 @@
-import { Controller, Get, INestApplication, Req } from '@nestjs/common';
+import { Body, Controller, Get, INestApplication, Post, Req } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
+import { z } from 'zod';
 import { AppModule } from './../src/app.module.js';
 import { AuthGuard } from '../src/auth/auth.guard.js';
 import { configureHttp, finalizeHttp } from './../src/config/http.js';
@@ -9,11 +10,18 @@ import { PrismaService } from './../src/prisma/prisma.service.js';
 
 const APP_ORIGIN = 'https://app.example.com';
 
+const TextSchema = z.strictObject({ text: z.string() });
+
 @Controller('things')
 class UserApiController {
   @Get()
   list() {
     return { ok: true };
+  }
+
+  @Post()
+  create(@Body({ schema: TextSchema }) dto: z.infer<typeof TextSchema>) {
+    return { length: dto.text.length };
   }
 }
 
@@ -78,6 +86,36 @@ describe('API prefix (e2e)', () => {
       expect(res.body).toMatchObject({ statusCode: 404, code: 'NOT_FOUND' });
       expect(res.body.requestId).toBe(res.headers['x-request-id']);
     }
+  });
+});
+
+describe('JSON body limit (e2e)', () => {
+  let app: INestApplication<App>;
+
+  beforeAll(async () => {
+    app = await createApp(undefined);
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('accepts the largest valid note: 200 000 two-byte characters', async () => {
+    // Armenian letters take 2 bytes in UTF-8, so this body is about 400 kB,
+    // four times Express's default limit.
+    const res = await request(app.getHttpServer())
+      .post('/api/things')
+      .send({ text: 'ա'.repeat(200_000) })
+      .expect(201);
+    expect(res.body.length).toBe(200_000);
+  });
+
+  it('answers a body over 1 MB with 413 in the common JSON shape', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/api/things')
+      .send({ text: 'x'.repeat(1_100_000) })
+      .expect(413);
+    expect(res.body).toMatchObject({ statusCode: 413, code: 'PAYLOAD_TOO_LARGE' });
   });
 });
 

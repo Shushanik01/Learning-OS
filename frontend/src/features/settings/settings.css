@@ -1,0 +1,71 @@
+.settings-section {
+  max-width: 48rem;
+  margin: 1.5rem 0;
+}
+
+.settings-help {
+  margin: 0 0 1rem;
+  opacity: 0.85;
+}
+
+.settings-tags {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-tag {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+
+.settings-tag-main,
+.settings-tag-actions,
+.settings-inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.settings-tag > .form-error,
+.settings-tag > .api-error {
+  flex: 1 1 100%;
+}
+
+.settings-counts {
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+
+.settings-tag button,
+.settings-inline-form input {
+  font: inherit;
+  padding: 0.3rem 0.7rem;
+}
+
+.settings-tag button {
+  cursor: pointer;
+}
+
+.settings-tag input[type='color'] {
+  width: 2.5rem;
+  height: 2rem;
+  padding: 0;
+  cursor: pointer;
+}
+
+.settings-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

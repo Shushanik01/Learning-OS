@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { HttpAdapterHost } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { GlobalExceptionFilter } from '../common/filters/global-exception.filter.js';
 import type { Env } from './env.js';
 
@@ -33,10 +34,19 @@ export function buildCorsOptions(appOrigin: Env['APP_ORIGIN']): CorsOptions {
   };
 }
 
+/**
+ * Express's default JSON limit is 100 kB. A note may hold up to 200 000
+ * characters, and one character can take up to 4 bytes in UTF-8 (Armenian
+ * letters take 2), so 1 MB fits the largest valid note. Anything bigger gets 413.
+ */
+export const JSON_BODY_LIMIT = '1mb';
+
 export function configureHttp(
   app: INestApplication,
   options: { appOrigin: Env['APP_ORIGIN'] },
 ): void {
+  // Registered before app.init(), so Nest does not add its default JSON parser.
+  (app as NestExpressApplication).useBodyParser('json', { limit: JSON_BODY_LIMIT });
   app.setGlobalPrefix(API_PREFIX, { exclude: UNPREFIXED_ROUTES });
   app.enableCors(buildCorsOptions(options.appOrigin));
 }

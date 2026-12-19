@@ -1,0 +1,9 @@
+.res-browser {
+  min-width: 0;
+}
+
+/* Addresses have no spaces to break at; without this a long one widens the page on a phone. */
+.res-url {
+  margin: 0.3rem 0;
+  overflow-wrap: anywhere;
+}

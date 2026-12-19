@@ -144,6 +144,23 @@ describe('login page', () => {
     const logout = calls.find((call) => call.key === 'POST /api/auth/logout')
     expect(logout?.request.headers.get('X-CSRF-Token')).toBe('tok-1')
   })
+
+  it('sends the CSRF token on writes after a page reload (session restored from the server)', async () => {
+    // A reload empties the store: the token can only come from GET /auth/session.
+    const calls = fakeServer({
+      'GET /api/auth/session': () => json(200, { ...session, csrfToken: 'tok-after-reload' }),
+      'POST /api/auth/logout': () => new Response(null, { status: 204 }),
+    })
+    const user = userEvent.setup()
+    renderAt('/')
+    await screen.findByRole('heading', { level: 2, name: 'Dashboard' })
+
+    await user.click(screen.getByRole('button', { name: 'Sign out' }))
+
+    await waitFor(() => expect(calls.some((call) => call.key === 'POST /api/auth/logout')).toBe(true))
+    const logout = calls.find((call) => call.key === 'POST /api/auth/logout')
+    expect(logout?.request.headers.get('X-CSRF-Token')).toBe('tok-after-reload')
+  })
 })
 
 describe('setup page', () => {

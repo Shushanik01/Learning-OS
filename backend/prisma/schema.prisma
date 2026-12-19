@@ -222,6 +222,10 @@ model SecurityAuditEvent {
 
 model LearningDirection {
   id          String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// Set only on the fixed directions (one per sidebar section), which the
+  /// migration creates and the API never lets a client rename or delete.
+  /// Format CHECK in the migration; list in src/directions/fixed-directions.ts.
+  slug        String?         @unique @db.VarChar(60)
   name        String          @unique @db.VarChar(150)
   description String?
   /// HEX colour such as #1A2B3C (CHECK constraint in the migration).

@@ -1,0 +1,209 @@
+/* Shared by the notes and resources lists, forms and pickers. */
+
+.lib-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.lib-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  font-size: 0.9rem;
+}
+
+.lib-field-wide {
+  flex: 1 1 14rem;
+}
+
+.lib-field input,
+.lib-field select,
+.lib-field textarea {
+  min-width: 0;
+  max-width: 100%;
+  font: inherit;
+  padding: 0.4rem 0.5rem;
+}
+
+.lib-fieldset {
+  min-width: 0;
+  margin: 0 0 0.6rem;
+  padding: 0.5rem 0.8rem 0.7rem;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-radius: 6px;
+}
+
+.lib-options {
+  margin: 0.3rem 0 0;
+  padding: 0;
+  list-style: none;
+  max-height: 12rem;
+  overflow-y: auto;
+}
+
+.lib-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.15rem 0;
+  overflow-wrap: anywhere;
+}
+
+.lib-note {
+  margin: 0.3rem 0;
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
+
+.lib-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.4rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lib-chip {
+  padding: 0.05rem 0.6rem;
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.lib-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+.lib-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+.lib-confirm {
+  padding: 0.6rem 0.8rem;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: 6px;
+}
+
+.lib-confirm p {
+  margin: 0 0 0.4rem;
+}
+
+.lib-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  min-width: 0;
+  margin: 1rem 0;
+  padding: 1rem;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-radius: 8px;
+}
+
+.lib-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.lib-form input[type='text'],
+.lib-form select,
+.lib-form textarea {
+  min-width: 0;
+  max-width: 100%;
+  font: inherit;
+  padding: 0.4rem 0.5rem;
+}
+
+.lib-form .lib-option {
+  flex-direction: row;
+}
+
+.lib-form button,
+.lib-actions button,
+.lib-pagination button,
+.lib-card-actions button {
+  font: inherit;
+  padding: 0.35rem 0.8rem;
+  cursor: pointer;
+}
+
+.lib-card {
+  min-width: 0;
+  margin: 0 0 0.9rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-radius: 8px;
+}
+
+.lib-card h3 {
+  margin: 0 0 0.3rem;
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+.lib-card-title {
+  font: inherit;
+  font-weight: 600;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: start;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.lib-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0 0 0.4rem;
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+
+.lib-card-text {
+  margin: 0.4rem 0;
+  overflow-wrap: anywhere;
+}
+
+/* Content is plain text: line breaks are kept, nothing is ever parsed as HTML. */
+.lib-pre {
+  white-space: pre-wrap;
+}
+
+.lib-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+.lib-panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.lib-empty {
+  margin: 1.5rem 0;
+  opacity: 0.8;
+}
+
+.lib-form .tag-option {
+  flex-direction: row;
+}

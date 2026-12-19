@@ -9,6 +9,9 @@ import { createLoggerParams } from './config/logger.config.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { HealthModule } from './health/health.module.js';
+import { ActivityModule } from './activity/activity.module.js';
+import { DirectionsModule } from './directions/directions.module.js';
+import { LibraryModule } from './library/library.module.js';
 
 @Module({
   imports: [
@@ -21,6 +24,9 @@ import { HealthModule } from './health/health.module.js';
     PrismaModule,
     AuthModule,
     HealthModule,
+    ActivityModule,
+    DirectionsModule,
+    LibraryModule,
   ],
   providers: [
     { provide: APP_PIPE, useClass: ZodValidationPipe },

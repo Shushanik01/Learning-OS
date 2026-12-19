@@ -41,6 +41,17 @@ export const authApi = api.injectEndpoints({
   endpoints: (build) => ({
     getSession: build.query<SessionResponse, void>({
       query: () => '/auth/session',
+      // After a page reload the store starts empty, and this answer is the only
+      // place the CSRF token can come from. Without copying it into the auth
+      // slice, every write after a reload would be refused with 403.
+      async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled
+          dispatch(setSession({ user: data.user, csrfToken: data.csrfToken }))
+        } catch {
+          // RequireAuth shows the error (or sends the visitor to /login).
+        }
+      },
     }),
 
     login: build.mutation<

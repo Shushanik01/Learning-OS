@@ -1,0 +1,8 @@
+.note-browser {
+  min-width: 0;
+}
+
+/* Long unbroken text (URLs, code) must wrap instead of widening the page on a phone. */
+.note-content {
+  overflow-wrap: anywhere;
+}
