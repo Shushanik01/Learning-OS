@@ -1,0 +1,22 @@
+# Garage: a local, S3-compatible stand-in for Cloudflare R2 during development
+# and tests. Production uses R2; nothing here is used there.
+#
+# Started by `npm run storage:up` (scripts/dev-storage.mjs), which mounts this
+# file at /etc/garage.toml. It holds no secrets: the RPC secret comes from the
+# GARAGE_RPC_SECRET environment variable, which the script keeps in .env.
+
+metadata_dir = "/var/lib/garage/meta"
+data_dir = "/var/lib/garage/data"
+db_engine = "sqlite"
+
+# One node, one copy of each object: enough for a developer machine.
+replication_factor = 1
+
+rpc_bind_addr = "[::]:3901"
+rpc_public_addr = "127.0.0.1:3901"
+
+[s3_api]
+# The backend's STORAGE_REGION must match this value (R2 uses "auto").
+s3_region = "garage"
+api_bind_addr = "[::]:3900"
+root_domain = ".s3.garage.localhost"

@@ -145,6 +145,9 @@ function statefulServer(seed: { notes: NoteRecord[]; resources?: ResourceRecord[
       Object.assign(record, await request.clone().json())
       return json(200, { ...noteBody(record), content: record.content })
     },
+    // Expanding a note or resource loads its files; these tests do not attach any.
+    'GET /api/notes/:id/files': () => json(200, []),
+    'GET /api/resources/:id/files': () => json(200, []),
     'DELETE /api/notes/:id': (_request, params) => {
       const before = state.notes.length
       state.notes = state.notes.filter((candidate) => candidate.id !== params.id)

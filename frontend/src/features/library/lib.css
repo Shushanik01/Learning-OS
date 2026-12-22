@@ -207,3 +207,14 @@
 .lib-form .tag-option {
   flex-direction: row;
 }
+
+/* A Delete that is known to be refused: still focusable, but looks and acts unavailable. */
+.lib-card-actions button[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.lib-blocked-hint {
+  align-self: center;
+  margin: 0;
+}

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolveError } from '../../src/common/filters/global-exception.filter.js';
 import { Prisma } from '../../src/generated/prisma/client.js';
@@ -44,7 +45,7 @@ describe('Database foundation', () => {
         SELECT count(*) AS n FROM pg_tables
         WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`;
 
-      expect(models).toHaveLength(21);
+      expect(models).toHaveLength(23); // + FileUpload, StorageDeletion (Phase 4)
       expect(Number(tables[0]?.n)).toBe(models?.length);
     });
 
@@ -136,20 +137,25 @@ describe('Database foundation', () => {
 
     it('does not accept a negative file size', async () => {
       const note = await prisma.note.create({ data: { title: 'N' } });
-      const file = (fileSize: bigint, name: string) =>
-        prisma.noteFile.create({
+      const file = (fileSize: bigint, name: string) => {
+        const id = randomUUID();
+        return prisma.noteFile.create({
           data: {
+            id,
             noteId: note.id,
             fileName: name,
-            storageName: name,
-            filePath: `files/${name}`,
-            mimeType: 'text/plain',
+            storageName: `${id}.pdf`,
+            filePath: `files/${id}.pdf`,
+            mimeType: 'application/pdf',
             fileSize,
           },
         });
+      };
 
-      await file(0n, 'empty.txt');
-      expect(await errorOf(file(-1n, 'bad.txt'))).toBeDefined();
+      // Since Phase 4 an empty file is refused too (size must be 1 .. 25 MB).
+      expect(await errorOf(file(0n, 'empty.pdf'))).toBeDefined();
+      expect(await errorOf(file(-1n, 'bad.pdf'))).toBeDefined();
+      await file(1n, 'one.pdf');
     });
   });
 
@@ -198,13 +204,15 @@ describe('Database foundation', () => {
 
     it('refuses to delete a note that still has file rows, so R2 objects are not orphaned', async () => {
       const note = await prisma.note.create({ data: { title: 'N' } });
+      const fileId = randomUUID();
       const file = await prisma.noteFile.create({
         data: {
+          id: fileId,
           noteId: note.id,
-          fileName: 'a.txt',
-          storageName: 'a',
-          filePath: 'files/a',
-          mimeType: 'text/plain',
+          fileName: 'a.pdf',
+          storageName: `${fileId}.pdf`,
+          filePath: `files/${fileId}.pdf`,
+          mimeType: 'application/pdf',
           fileSize: 1n,
         },
       });

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { normalizeApiError } from '../../services/api-error.ts'
 import { MutationError } from './MutationError.tsx'
 import { useRestoreFocus } from './focus.ts'
@@ -17,6 +17,11 @@ interface DeleteControlProps {
   onNotFound?: () => void
   /** Must throw when the delete fails. */
   onDelete: () => Promise<unknown>
+  /**
+   * When set, deleting is known to be refused (e.g. the note still has files): the button stays
+   * focusable but does nothing, and this text is shown next to it and linked as its description.
+   */
+  blockedHint?: string
 }
 
 /** A delete button that asks "are you sure" first and shows why the server refused. */
@@ -27,12 +32,14 @@ export function DeleteControl({
   notFoundMessage,
   onNotFound,
   onDelete,
+  blockedHint,
 }: DeleteControlProps) {
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const groupRef = useRef<HTMLDivElement>(null)
+  const hintId = useId()
 
   useRestoreFocus(confirming, triggerRef)
   useEffect(() => {
@@ -47,17 +54,35 @@ export function DeleteControl({
       await onDelete()
     } catch (failure) {
       setError(failure)
-      setBusy(false)
       if (normalizeApiError(failure).status === 404) onNotFound?.()
     }
-    // On success the parent removes this component, so there is nothing to reset.
+    // Success or failure, the request is over. On success the parent normally removes this component
+    // once its list refreshes; if that refresh fails it stays, and must not read "Deleting…" for ever.
+    setBusy(false)
   }
 
   if (!confirming) {
     return (
-      <button ref={triggerRef} type="button" onClick={() => setConfirming(true)} aria-label={`Delete ${name}`}>
-        Delete
-      </button>
+      <>
+        <button
+          ref={triggerRef}
+          type="button"
+          // aria-disabled (not disabled) keeps the button reachable, so its reason can be read.
+          aria-disabled={blockedHint ? true : undefined}
+          aria-describedby={blockedHint ? hintId : undefined}
+          onClick={() => {
+            if (!blockedHint) setConfirming(true)
+          }}
+          aria-label={`Delete ${name}`}
+        >
+          Delete
+        </button>
+        {blockedHint && (
+          <span id={hintId} className="lib-note lib-blocked-hint">
+            {blockedHint}
+          </span>
+        )}
+      </>
     )
   }
 

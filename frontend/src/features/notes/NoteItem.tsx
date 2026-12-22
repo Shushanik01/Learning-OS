@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { ApiErrorMessage } from '../../components/ApiErrorMessage.tsx'
+import { FilesSection } from '../files/FilesSection.tsx'
 import { DeleteControl } from '../library/DeleteControl.tsx'
 import { useRestoreFocus } from '../library/focus.ts'
 import { formatDate, humanize } from '../library/format.ts'
@@ -11,6 +12,8 @@ import '../library/lib.css'
 import '../tags/tag.css'
 
 type Mode = 'closed' | 'view' | 'edit'
+
+const FILES_FIRST_HINT = 'Delete its files first.'
 
 interface NoteItemProps {
   summary: NoteSummary
@@ -83,6 +86,7 @@ export function NoteItem({ summary, onRemoved, onMissing }: NoteItemProps) {
               warning="Delete this note? Its tags and links are removed. This cannot be undone."
               conflictMessage="This note still has files attached, so it cannot be deleted. Remove its files first."
               notFoundMessage="This note no longer exists. The list is being refreshed."
+              blockedHint={summary.fileCount > 0 ? FILES_FIRST_HINT : undefined}
               onNotFound={() => onMissing?.(summary.title)}
               onDelete={async () => {
                 await deleteNote(summary.id).unwrap()
@@ -96,6 +100,9 @@ export function NoteItem({ summary, onRemoved, onMissing }: NoteItemProps) {
       {mode === 'edit' && note && (
         <NoteForm note={note} onDone={() => setMode('view')} onCancel={() => setMode('view')} />
       )}
+
+      {/* Kept while editing too, so collapsing the note is the only thing that cancels a running upload. */}
+      {mode !== 'closed' && note && <FilesSection parent="notes" parentId={summary.id} parentTitle={summary.title} />}
     </article>
   )
 }

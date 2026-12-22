@@ -37,7 +37,24 @@ BEGIN
     'topics_not_own_parent_check',
     'learning_directions_slug_format_check',
     'note_files_file_size_check',
-    'resource_files_file_size_check'
+    'resource_files_file_size_check',
+    -- Phase 4: uploads, file rows and the deletion outbox.
+    'file_uploads_one_parent_check',
+    'file_uploads_declared_size_check',
+    'file_uploads_mime_type_check',
+    'file_uploads_file_name_check',
+    'file_uploads_pending_key_format_check',
+    'file_uploads_completed_check',
+    'note_files_mime_type_check',
+    'note_files_file_name_check',
+    'note_files_storage_key_format_check',
+    'note_files_checksum_format_check',
+    'resource_files_mime_type_check',
+    'resource_files_file_name_check',
+    'resource_files_storage_key_format_check',
+    'resource_files_checksum_format_check',
+    'storage_deletions_object_key_format_check',
+    'storage_deletions_attempts_check'
   ]) AS expected
   WHERE NOT EXISTS (
     SELECT 1 FROM pg_constraint c WHERE c.conname = expected AND c.contype = 'c'

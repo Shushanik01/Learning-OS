@@ -12,6 +12,8 @@ import { HealthModule } from './health/health.module.js';
 import { ActivityModule } from './activity/activity.module.js';
 import { DirectionsModule } from './directions/directions.module.js';
 import { LibraryModule } from './library/library.module.js';
+import { FilesModule } from './files/files.module.js';
+import { StorageModule } from './storage/storage.module.js';
 
 @Module({
   imports: [
@@ -27,6 +29,8 @@ import { LibraryModule } from './library/library.module.js';
     ActivityModule,
     DirectionsModule,
     LibraryModule,
+    StorageModule,
+    FilesModule,
   ],
   providers: [
     { provide: APP_PIPE, useClass: ZodValidationPipe },

@@ -23,6 +23,10 @@ export default defineConfig(({ mode }) => {
       include: ['src/**/*.test.{ts,tsx}'],
       // An absolute URL, because Node's Request cannot resolve the relative default '/api'.
       env: { VITE_API_BASE_URL: 'http://api.test/api' },
+      // The longest flows (typing a note, then several refetches) take about 2 s
+      // alone and over 5 s when every test file runs in parallel. The 5 s default
+      // made them fail at random; 15 s still catches a test that really hangs.
+      testTimeout: 15_000,
     },
   }
 })

@@ -45,16 +45,21 @@ describe('Notes, resources and tags on the real database', () => {
   const ids = (rows: { id: string }[]) => rows.map((row) => row.id).sort();
   const titlesOf = (body: { items: { title: string }[] }) => body.items.map((item) => item.title);
 
-  const fileColumns = {
-    fileName: 'a.pdf',
-    storageName: 's',
-    filePath: 'p',
-    mimeType: 'application/pdf',
-    fileSize: 10n,
+  // The database enforces the key shapes (Phase 4 migration): storage_name = id + extension.
+  const fileColumns = () => {
+    const id = randomUUID();
+    return {
+      id,
+      fileName: 'a.pdf',
+      storageName: `${id}.pdf`,
+      filePath: `files/${id}.pdf`,
+      mimeType: 'application/pdf',
+      fileSize: 10n,
+    };
   };
-  const addNoteFile = (noteId: string) => prisma.noteFile.create({ data: { noteId, ...fileColumns } });
+  const addNoteFile = (noteId: string) => prisma.noteFile.create({ data: { noteId, ...fileColumns() } });
   const addResourceFile = (resourceId: string) =>
-    prisma.resourceFile.create({ data: { resourceId, ...fileColumns } });
+    prisma.resourceFile.create({ data: { resourceId, ...fileColumns() } });
 
   // ---------------------------------------------------------------- tags
   describe('tags', () => {

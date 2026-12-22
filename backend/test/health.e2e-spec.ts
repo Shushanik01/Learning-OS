@@ -66,7 +66,7 @@ describe('Health (e2e)', () => {
   it('ready answers 503 in the common error shape when the database is down', async () => {
     databaseUp = false;
     const res = await request(app.getHttpServer()).get('/api/health/ready').expect(503);
-    expect(res.body).toMatchObject({ statusCode: 503, code: 'INTERNAL_ERROR' });
+    expect(res.body).toMatchObject({ statusCode: 503, code: 'SERVICE_UNAVAILABLE' });
     expect(JSON.stringify(res.body)).not.toContain('connection refused');
   });
 });

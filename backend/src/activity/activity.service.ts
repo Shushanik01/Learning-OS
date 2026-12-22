@@ -15,9 +15,17 @@ export type ActivityAction =
   | 'NOTE_CREATED'
   | 'NOTE_DELETED'
   | 'RESOURCE_CREATED'
-  | 'RESOURCE_DELETED';
+  | 'RESOURCE_DELETED'
+  | 'FILE_UPLOADED'
+  | 'FILE_DELETED';
 
-export type ActivityEntity = 'learning_direction' | 'topic' | 'note' | 'resource';
+export type ActivityEntity =
+  | 'learning_direction'
+  | 'topic'
+  | 'note'
+  | 'resource'
+  | 'note_file'
+  | 'resource_file';
 
 export interface ActivityEntry {
   actionType: ActivityAction;

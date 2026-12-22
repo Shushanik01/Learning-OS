@@ -1,4 +1,4 @@
-import { validateEnv } from './env.js';
+import { storageConfig, validateEnv } from './env.js';
 
 const DB = 'postgresql://localhost/db';
 const SECRET = 'a'.repeat(32);
@@ -121,5 +121,74 @@ describe('validateEnv', () => {
       expect((error as Error).message).toContain('TOTP_ENCRYPTION_KEY');
       expect((error as Error).message).not.toContain(leaked);
     }
+  });
+
+  describe('file storage', () => {
+    const storage = {
+      STORAGE_ENDPOINT: 'http://localhost:3900',
+      STORAGE_REGION: 'garage',
+      STORAGE_ACCESS_KEY_ID: 'GKexample',
+      STORAGE_SECRET_ACCESS_KEY: 'example-secret',
+      STORAGE_FILES_BUCKET: 'learning-os-files',
+    };
+
+    it('is optional: nothing set means not configured', () => {
+      const env = validateEnv({ DATABASE_URL: DB });
+      expect(storageConfig(env)).toBeNull();
+      expect(env.STORAGE_REGION).toBe('auto');
+    });
+
+    it('returns the settings when all four values are set', () => {
+      expect(storageConfig(validateEnv({ DATABASE_URL: DB, ...storage }))).toEqual({
+        endpoint: 'http://localhost:3900',
+        region: 'garage',
+        accessKeyId: 'GKexample',
+        secretAccessKey: 'example-secret',
+        filesBucket: 'learning-os-files',
+      });
+    });
+
+    it('names every missing value when only some are set', () => {
+      expect(() =>
+        validateEnv({ DATABASE_URL: DB, STORAGE_ENDPOINT: storage.STORAGE_ENDPOINT }),
+      ).toThrow(/STORAGE_ACCESS_KEY_ID.*STORAGE_SECRET_ACCESS_KEY.*STORAGE_FILES_BUCKET/);
+    });
+
+    it.each([
+      'localhost:3900',
+      'ftp://example.com',
+      'https://example.com/bucket',
+      'https://example.com/',
+      'https://user:pass@example.com',
+    ])('rejects the endpoint %s', (value) => {
+      expect(() =>
+        validateEnv({ DATABASE_URL: DB, ...storage, STORAGE_ENDPOINT: value }),
+      ).toThrow(/STORAGE_ENDPOINT/);
+    });
+
+    it('rejects an invalid bucket name', () => {
+      expect(() =>
+        validateEnv({ DATABASE_URL: DB, ...storage, STORAGE_FILES_BUCKET: 'Bad_Bucket' }),
+      ).toThrow(/STORAGE_FILES_BUCKET/);
+    });
+
+    it('requires https in production and never echoes the secret', () => {
+      let message = '';
+      try {
+        validateEnv({ ...productionEnv, ...storage });
+      } catch (error) {
+        message = (error as Error).message;
+      }
+      expect(message).toMatch(/STORAGE_ENDPOINT: must use https in production/);
+      expect(message).not.toContain('example-secret');
+      expect(() =>
+        validateEnv({
+          ...productionEnv,
+          ...storage,
+          STORAGE_ENDPOINT: 'https://acc.r2.cloudflarestorage.com',
+          STORAGE_REGION: 'auto',
+        }),
+      ).not.toThrow();
+    });
   });
 });

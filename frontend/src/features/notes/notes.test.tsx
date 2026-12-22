@@ -38,6 +38,8 @@ const baseRoutes = (overrides: Record<string, (request: Request) => Response> = 
   'GET /api/tags': () => json(200, TAGS),
   'GET /api/learning-directions': () => json(200, DIRECTIONS),
   'GET /api/learning-directions/d1/topics': () => json(200, TOPICS_D1),
+  // An expanded note lists its files.
+  'GET /api/notes/:id/files': () => json(200, []),
   ...overrides,
 })
 

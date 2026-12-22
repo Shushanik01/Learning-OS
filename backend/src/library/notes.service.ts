@@ -1,5 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { ActivityService } from '../activity/activity.service.js';
+import { StorageDeletionService } from '../files/storage-deletion.service.js';
 import { Prisma, type ContentFormat, type NoteType } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { EXCERPT_SOURCE_LENGTH, makeExcerpt } from './excerpt.js';
@@ -80,6 +81,7 @@ export class NotesService {
     private readonly prisma: PrismaService,
     private readonly links: LinksService,
     private readonly activity: ActivityService,
+    private readonly storageDeletions: StorageDeletionService,
   ) {}
 
   async list(query: NoteListQuery): Promise<Page<NoteSummary>> {
@@ -179,7 +181,7 @@ export class NotesService {
   }
 
   async remove(id: string): Promise<void> {
-    await this.prisma.$transaction(async (tx) => {
+    const pendingKeys = await this.prisma.$transaction(async (tx) => {
       // Lock the row first. Two PATCHes of the same note would otherwise both read the
       // same "current" links and the second write could remove what the first one
       // added (e.g. the direction of a new topic). The lock makes them run one after
@@ -201,6 +203,10 @@ export class NotesService {
         throw new ConflictException('This note still has files. Delete its files first');
       }
 
+      // Unfinished uploads go away with the note (CASCADE), so their pending objects are queued for
+      // deletion first, in this transaction. They are deleted after the commit.
+      const keys = await this.storageDeletions.queueUnfinishedUploads(tx, 'note_id', id);
+
       await tx.note.delete({ where: { id } });
       await this.activity.record(
         {
@@ -211,7 +217,9 @@ export class NotesService {
         },
         tx,
       );
+      return keys;
     });
+    await this.storageDeletions.processKeys(pendingKeys);
   }
 
   /**

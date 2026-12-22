@@ -289,6 +289,7 @@ model Note {
   directions NoteDirection[]
   tags       NoteTag[]
   files      NoteFile[]
+  uploads    FileUpload[]
 
   @@map("notes")
 }
@@ -307,6 +308,7 @@ model Resource {
   directions ResourceDirection[]
   tags       ResourceTag[]
   files      ResourceFile[]
+  uploads    FileUpload[]
 
   @@map("resources")
 }
@@ -415,10 +417,11 @@ model NoteFile {
   noteId      String   @map("note_id") @db.Uuid
   fileName    String   @map("file_name") @db.VarChar(255)
   storageName String   @map("storage_name") @db.VarChar(255)
-  /// R2 object key.
-  filePath    String   @map("file_path")
+  /// Object key, `files/<id>.<ext>`. One object per row, never reused.
+  filePath    String   @unique @map("file_path")
   mimeType    String   @map("mime_type") @db.VarChar(150)
   fileSize    BigInt   @map("file_size")
+  /// Lowercase hex SHA-256 computed by the backend after upload.
   checksum    String?  @db.VarChar(128)
   uploadedAt  DateTime @default(now()) @map("uploaded_at") @db.Timestamptz(6)
 
@@ -433,10 +436,11 @@ model ResourceFile {
   resourceId  String   @map("resource_id") @db.Uuid
   fileName    String   @map("file_name") @db.VarChar(255)
   storageName String   @map("storage_name") @db.VarChar(255)
-  /// R2 object key.
-  filePath    String   @map("file_path")
+  /// Object key, `files/<id>.<ext>`. One object per row, never reused.
+  filePath    String   @unique @map("file_path")
   mimeType    String   @map("mime_type") @db.VarChar(150)
   fileSize    BigInt   @map("file_size")
+  /// Lowercase hex SHA-256 computed by the backend after upload.
   checksum    String?  @db.VarChar(128)
   uploadedAt  DateTime @default(now()) @map("uploaded_at") @db.Timestamptz(6)
 
@@ -444,6 +448,74 @@ model ResourceFile {
 
   @@index([resourceId])
   @@map("resource_files")
+}
+
+// --- Uploads and managed deletion (Phase 4, docs/architecture/files-api.md) ---
+// Rule: every object the app creates in storage is either referenced by a
+// note_files / resource_files row, tracked by a live file_uploads row, or
+// queued in storage_deletions. Nothing is left without one of the three.
+
+enum FileUploadStatus {
+  /// URL issued; waiting for the browser to upload and call complete.
+  PENDING
+  /// A complete call is checking the object (claimed_at says since when).
+  VERIFYING
+  /// Verified; the file row with the same id exists.
+  COMPLETED
+  /// Failed a check; rejection_reason says which.
+  REJECTED
+  /// Not completed in time.
+  EXPIRED
+  /// Cancelled by the user.
+  CANCELLED
+}
+
+/// One attempt to attach a file. When it completes, the note_files or
+/// resource_files row gets the same id, and the object moves from
+/// pending_key to `files/<id>.<ext>`.
+model FileUpload {
+  id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  noteId          String?          @map("note_id") @db.Uuid
+  resourceId      String?          @map("resource_id") @db.Uuid
+  /// Original name as the user sent it (normalized), kept only as metadata.
+  fileName        String           @map("file_name") @db.VarChar(255)
+  mimeType        String           @map("mime_type") @db.VarChar(150)
+  declaredSize    BigInt           @map("declared_size")
+  /// `pending/<id>`: where the browser uploads.
+  pendingKey      String           @unique @map("pending_key")
+  status          FileUploadStatus @default(PENDING)
+  rejectionReason String?          @map("rejection_reason") @db.VarChar(300)
+  claimedAt       DateTime?        @map("claimed_at") @db.Timestamptz(6)
+  /// Deadline for completing; after it the upload expires.
+  expiresAt       DateTime         @map("expires_at") @db.Timestamptz(6)
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  completedAt     DateTime?        @map("completed_at") @db.Timestamptz(6)
+
+  // CASCADE is safe here: deleting the parent first queues pending_key in
+  // storage_deletions (see NotesService/ResourcesService remove).
+  note     Note?     @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  resource Resource? @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@index([noteId])
+  @@index([resourceId])
+  @@index([status, expiresAt])
+  @@map("file_uploads")
+}
+
+/// Outbox of objects to delete from storage. A row is added in the same
+/// transaction that stops referencing the object; a worker deletes the object
+/// and then the row, retrying with backoff when storage is unavailable.
+model StorageDeletion {
+  objectKey     String   @id @map("object_key")
+  /// Why it was queued, e.g. FILE_DELETED, UPLOAD_REJECTED, UPLOAD_EXPIRED.
+  reason        String   @db.VarChar(40)
+  attempts      Int      @default(0)
+  lastError     String?  @map("last_error") @db.VarChar(500)
+  requestedAt   DateTime @default(now()) @map("requested_at") @db.Timestamptz(6)
+  nextAttemptAt DateTime @default(now()) @map("next_attempt_at") @db.Timestamptz(6)
+
+  @@index([nextAttemptAt])
+  @@map("storage_deletions")
 }
 
 // ---------------------------------------------------------------------------

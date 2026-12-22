@@ -108,6 +108,38 @@ Locally, start any PostgreSQL 15+ (for example
 `docker run -e POSTGRES_PASSWORD=pw -p 5432:5432 postgres:17`), create the
 database, and run the command.
 
+## Local file storage
+
+Files (PDF, DOC, DOCX) go to S3-compatible storage: Cloudflare R2 in
+production, [Garage](https://garagehq.deuxfleurs.fr/) in Docker locally. It is
+optional: without the `STORAGE_*` variables the app starts and the file
+endpoints answer 503. Docker must be running.
+
+| Command | Purpose |
+|---|---|
+| `npm run storage:up` | Create or start the container and configure the buckets (safe to repeat) |
+| `npm run storage:down` | Stop the container; the files stay in the Docker volumes |
+| `npm run storage:status` | Show whether the container is running |
+| `npm run test:storage` | Integration tests of `S3ObjectStorage` against the local Garage |
+
+`storage:up` creates:
+
+- the container `learning-os-storage`, reachable only from this computer
+  (`127.0.0.1:3900`), with the volumes `learning-os-storage-meta` and
+  `learning-os-storage-data`;
+- the buckets `learning-os-files` (development) and `learning-os-files-test`
+  (used only by `npm run test:storage`);
+- on both buckets, CORS for `APP_ORIGIN` (add more origins with
+  `npm run storage:up -- --origin=https://...`), so the browser can upload and
+  download directly, and a lifecycle rule that deletes anything left under
+  `pending/` after one day;
+- the missing `STORAGE_*`, `TEST_STORAGE_FILES_BUCKET` and `GARAGE_RPC_SECRET`
+  lines in `.env`, with freshly generated keys (nothing is printed).
+
+`npm run test:storage` needs the container running and refuses to start unless
+`TEST_STORAGE_FILES_BUCKET` ends in `-test`. It writes random keys to that
+bucket and deletes them again; it never touches `learning-os-files`.
+
 ## Conventions
 
 - ESM: relative imports end in `.js`; there is no `__dirname`.

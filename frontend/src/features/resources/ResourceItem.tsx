@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
+import { FilesSection } from '../files/FilesSection.tsx'
 import { DeleteControl } from '../library/DeleteControl.tsx'
 import { useRestoreFocus } from '../library/focus.ts'
 import { formatDate, humanize } from '../library/format.ts'
@@ -11,6 +12,8 @@ import '../library/lib.css'
 import '../tags/tag.css'
 import './res.css'
 
+const FILES_FIRST_HINT = 'Delete its files first.'
+
 /** One resource in the list, with edit and delete. */
 interface ResourceItemProps {
   resource: Resource
@@ -22,6 +25,8 @@ interface ResourceItemProps {
 
 export function ResourceItem({ resource, onRemoved, onMissing }: ResourceItemProps) {
   const [editing, setEditing] = useState(false)
+  const [showFiles, setShowFiles] = useState(false)
+  const filesId = useId()
   const [deleteResource] = useDeleteResourceMutation()
   const href = safeHref(resource.url)
   const articleRef = useRef<HTMLElement>(null)
@@ -73,11 +78,21 @@ export function ResourceItem({ resource, onRemoved, onMissing }: ResourceItemPro
           <button ref={editButtonRef} type="button" onClick={() => setEditing(true)}>
             Edit
           </button>
+          <button
+            type="button"
+            aria-expanded={showFiles}
+            aria-controls={showFiles ? filesId : undefined}
+            aria-label={`Files (${resource.fileCount}) of ${resource.title}`}
+            onClick={() => setShowFiles(!showFiles)}
+          >
+            {`Files (${resource.fileCount})`}
+          </button>
           <DeleteControl
             name={resource.title}
             warning="Delete this resource? Its tags and links are removed. This cannot be undone."
             conflictMessage="This resource still has files attached, so it cannot be deleted. Remove its files first."
             notFoundMessage="This resource no longer exists. The list is being refreshed."
+            blockedHint={resource.fileCount > 0 ? FILES_FIRST_HINT : undefined}
             onNotFound={() => onMissing?.(resource.title)}
             onDelete={async () => {
               await deleteResource(resource.id).unwrap()
@@ -86,6 +101,8 @@ export function ResourceItem({ resource, onRemoved, onMissing }: ResourceItemPro
           />
         </div>
       )}
+
+      {showFiles && <FilesSection id={filesId} parent="resources" parentId={resource.id} parentTitle={resource.title} />}
     </article>
   )
 }

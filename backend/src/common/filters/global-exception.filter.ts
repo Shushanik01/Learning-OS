@@ -20,10 +20,26 @@ const CODE_BY_STATUS: Record<number, string> = {
   [HttpStatus.NOT_FOUND]: 'NOT_FOUND',
   [HttpStatus.METHOD_NOT_ALLOWED]: 'METHOD_NOT_ALLOWED',
   [HttpStatus.CONFLICT]: 'CONFLICT',
+  [HttpStatus.GONE]: 'GONE',
   [HttpStatus.PAYLOAD_TOO_LARGE]: 'PAYLOAD_TOO_LARGE',
   [HttpStatus.UNPROCESSABLE_ENTITY]: 'UNPROCESSABLE_ENTITY',
   [HttpStatus.TOO_MANY_REQUESTS]: 'TOO_MANY_REQUESTS',
+  [HttpStatus.SERVICE_UNAVAILABLE]: 'SERVICE_UNAVAILABLE',
 };
+
+/**
+ * A thrower may name a more specific code than the status gives, so the client
+ * can react to it, e.g.
+ * `new ConflictException({ code: 'STORAGE_QUOTA_EXCEEDED', message: '...' })`.
+ * Only SCREAMING_SNAKE_CASE is accepted; anything else falls back to the status code.
+ */
+const CUSTOM_CODE = /^[A-Z][A-Z0-9_]{2,59}$/;
+
+function customCode(response: unknown): string | undefined {
+  if (typeof response !== 'object' || response === null) return undefined;
+  const code = (response as { code?: unknown }).code;
+  return typeof code === 'string' && CUSTOM_CODE.test(code) ? code : undefined;
+}
 
 const INTERNAL_ERROR: ResolvedError = {
   statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
@@ -85,7 +101,7 @@ export function resolveError(exception: unknown): ResolvedError {
     }
     return {
       statusCode,
-      code: codeFor(statusCode),
+      code: customCode(response) ?? codeFor(statusCode),
       message: typeof raw === 'string' ? raw : exception.message,
     };
   }
