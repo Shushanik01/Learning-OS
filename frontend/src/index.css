@@ -47,8 +47,11 @@ body {
   font-weight: 600;
 }
 
+/* min-width: 0 lets this flex item shrink below its content, so a long unbroken line wraps or clips
+   inside the page instead of widening it past the screen. */
 .content {
   flex: 1;
+  min-width: 0;
   padding: 1.5rem;
 }
 

@@ -69,6 +69,8 @@ beforeEach(() => {
           },
         ])
       }
+      if (path === '/api/learning-sessions/active') return json(200, { session: null, serverTime: new Date().toISOString() })
+      if (path === '/api/learning-sessions') return json(200, { ...emptyPage, totalSeconds: 0 })
       if (path === '/api/learning-directions' || path === '/api/tags') return json(200, [])
       if (path === '/api/notes' || path === '/api/resources') return json(200, emptyPage)
       return json(404, { statusCode: 404, code: 'NOT_FOUND', message: 'Not found', requestId: 'r1' })
@@ -94,6 +96,13 @@ async function renderAt(path: string) {
 }
 
 describe('app routing', () => {
+  it('shows the study timer above every page', async () => {
+    await renderAt('/notes')
+
+    expect(await screen.findByText('No session running')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Study timer' })).toBeInTheDocument()
+  })
+
   it('lists the approved sidebar items in order', async () => {
     await renderAt('/')
 
@@ -167,6 +176,7 @@ describe('app routing', () => {
   it.each([
     ['/notes', 'Notes'],
     ['/resources', 'Resources'],
+    ['/sessions', 'Sessions'],
     ['/settings', 'Settings'],
   ])('renders %s outside the sidebar list', async (path, heading) => {
     await renderAt(path)

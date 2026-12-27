@@ -1,0 +1,281 @@
+/* Study timer bar and the sessions page. Colours are mixed from currentColor so light and dark both work. */
+
+/* ---- Timer bar ---- */
+
+.timer-bar {
+  min-width: 0;
+  margin: 0 0 1.25rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: 8px;
+  background: Canvas;
+  color: CanvasText;
+}
+
+/* On a wide screen the bar stays in view while the page scrolls; on a phone it would eat the screen.
+   While one of its panels is open it does not stick (the class is removed), because the open
+   panel can be taller than the window. */
+@media (min-width: 769px) {
+  .timer-bar--sticky {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+}
+
+/* Keeps a focused control (or an anchor jump) from landing under the sticky bar. The variable is
+   written by useStickyOffset and only exists while the bar is stuck. */
+html {
+  scroll-padding-top: var(--timer-bar-offset, 0px);
+}
+
+.timer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.timer-what {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.timer-where,
+.timer-title {
+  overflow-wrap: anywhere;
+}
+
+.timer-where {
+  font-size: 0.9rem;
+  opacity: 0.85;
+}
+
+.timer-dot {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-right: 0.4rem;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+  background-color: color-mix(in srgb, currentColor 20%, transparent);
+}
+
+/* Tabular digits keep the clock from jiggling every second. */
+.timer-clock {
+  font-size: 1.6rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-badge {
+  display: inline-block;
+  padding: 0 0.5rem;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: 999px;
+  font-size: 0.8rem;
+}
+
+.timer-status {
+  flex: 1 1 10rem;
+  margin: 0;
+}
+
+.timer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.5rem;
+}
+
+.timer-hint {
+  margin: 0.5rem 0 0;
+  font-size: 0.9rem;
+}
+
+.timer-form,
+.timer-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem 0.9rem;
+  margin-top: 0.7rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+
+.timer-confirm {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.timer-confirm p,
+.timer-form .lib-note,
+.timer-form .form-error {
+  margin: 0;
+}
+
+/* A form error or a long note takes a whole row. */
+.timer-form .lib-note,
+.timer-form .form-error,
+.timer-form .api-error {
+  flex: 1 1 100%;
+}
+
+.timer-bar button,
+.timer-bar select,
+.timer-bar input,
+.sess-page button,
+.sess-page select,
+.sess-page input,
+.sess-page textarea,
+.sess-start {
+  font: inherit;
+}
+
+.timer-bar button,
+.sess-page button,
+.sess-start {
+  padding: 0.3rem 0.8rem;
+  cursor: pointer;
+}
+
+.timer-bar select,
+.timer-bar input {
+  max-width: 100%;
+  padding: 0.35rem 0.5rem;
+}
+
+.timer-bar button[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.timer-bar :focus-visible,
+.sess-page :focus-visible,
+.sess-start:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+/* ---- Start buttons on the direction page ---- */
+
+.sess-start[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.sess-reason {
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
+.sess-start-error {
+  flex: 1 1 100%;
+}
+
+/* Read by screen readers, invisible on screen: the reason a topic's Start button is unavailable. */
+.sess-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- Sessions page ---- */
+
+.sess-page {
+  max-width: 60rem;
+  min-width: 0;
+}
+
+.sess-form {
+  max-width: 34rem;
+}
+
+.sess-field-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.sess-form input[type='date'],
+.sess-form input[type='time'],
+.sess-form input[type='number'],
+.sess-form .lib-field input {
+  font: inherit;
+  padding: 0.4rem 0.5rem;
+}
+
+.sess-form input[type='number'] {
+  width: 6rem;
+}
+
+.sess-duration-fieldset {
+  margin: 0;
+}
+
+.sess-summary {
+  margin: 0.5rem 0 1rem;
+  font-weight: 600;
+}
+
+.sess-day h3 {
+  margin: 1.2rem 0 0.5rem;
+  font-size: 1.05rem;
+}
+
+.sess-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sess-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.8rem;
+}
+
+.sess-time {
+  font-variant-numeric: tabular-nums;
+}
+
+.sess-chip {
+  padding: 0.05rem 0.6rem;
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.sess-topic,
+.sess-title {
+  overflow-wrap: anywhere;
+}
+
+.sess-title {
+  margin: 0.4rem 0 0;
+}
+
+.sess-notes {
+  margin-top: 0.3rem;
+}
+
+.sess-notes-text {
+  margin: 0.2rem 0 0;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+/* The closed state shows one line of the notes, cut with an ellipsis. */
+.sess-notes-preview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

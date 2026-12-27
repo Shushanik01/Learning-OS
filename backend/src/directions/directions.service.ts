@@ -1,5 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { ActivityService } from '../activity/activity.service.js';
+import { dbViolationOf, isTransactionConflict } from '../common/db-errors.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { compareDirections } from './direction-order.js';
 import { loadProgress, toProgress } from './direction-progress.js';
@@ -8,6 +9,8 @@ import type { CreateDirectionDto, UpdateDirectionDto } from './directions.schema
 import { isPrismaError } from './prisma-errors.js';
 
 const DUPLICATE_NAME = 'A learning direction with this name already exists';
+const HAS_TOPICS = 'Delete the topics of this direction first';
+const HAS_SESSIONS = 'This direction has learning sessions.';
 
 @Injectable()
 export class DirectionsService {
@@ -96,7 +99,11 @@ export class DirectionsService {
           throw new ConflictException('A fixed learning direction cannot be deleted');
         }
         if ((await tx.topic.count({ where: { directionId: id } })) > 0) {
-          throw new ConflictException('Delete the topics of this direction first');
+          throw new ConflictException(HAS_TOPICS);
+        }
+        // Sessions are history (sessions-api.md, D5): a direction that has them is kept.
+        if ((await tx.learningSession.count({ where: { directionId: id } })) > 0) {
+          throw new ConflictException(HAS_SESSIONS);
         }
 
         await tx.learningDirection.delete({ where: { id } });
@@ -111,9 +118,15 @@ export class DirectionsService {
         );
       });
     } catch (error) {
-      // Fallback for the RESTRICT foreign key, should the check above ever miss.
+      // Fallback for the RESTRICT foreign keys, should the checks above ever miss
+      // (e.g. a session started at the very moment of the delete). The constraint
+      // name tells which of the two it was.
       if (isPrismaError(error, 'P2003')) {
-        throw new ConflictException('Delete the topics of this direction first');
+        const constraint = dbViolationOf(error)?.constraint ?? '';
+        throw new ConflictException(constraint.startsWith('learning_sessions') ? HAS_SESSIONS : HAS_TOPICS);
+      }
+      if (isTransactionConflict(error)) {
+        throw new ConflictException('This direction is being changed right now. Try again in a moment.');
       }
       throw error;
     }

@@ -88,7 +88,7 @@ set manually by the user; a parent's status is NOT derived from its children.
 | GET | /api/learning-directions/by-slug/:slug | slug validated by the slug regex, max 60 | 200 `Direction` | 404 |
 | POST | /api/learning-directions | `{ name: string(1..150), description?: string\|null (max 5000), color?: string\|null, status?: DirectionStatus }` | 201 `Direction` | 409 duplicate name |
 | PATCH | /api/learning-directions/:id | same fields, all optional, at least one key | 200 `Direction` | 404; 409 duplicate name; 409 renaming a fixed direction (sending the SAME name is allowed) |
-| DELETE | /api/learning-directions/:id | — | 204 | 404; 409 fixed; 409 has topics |
+| DELETE | /api/learning-directions/:id | — | 204 | 404; 409 fixed; 409 has topics; 409 has learning sessions (Phase 5, sessions-api.md) |
 
 Deleting a direction removes its note/resource links (DB cascade), never the notes/resources.
 
@@ -116,7 +116,7 @@ interface Topic {
 | POST | /api/learning-directions/:directionId/topics | `{ name: string(1..200), description?: string\|null (max 5000), difficulty?: TopicDifficulty\|null, status?: TopicStatus, parentTopicId?: uuid\|null }` | 201 `Topic`, appended as the LAST sibling (sortOrder = max sibling sortOrder + 1, or 0) | 404 direction; 404 parent not found **or parent in another direction**; 409 sibling with the same name |
 | PATCH | /api/topics/:id | `{ name?, description?, difficulty?, status? }` (at least one key; NOT parentTopicId / sortOrder) | 200 `Topic` | 404; 409 sibling name |
 | POST | /api/topics/:id/move | `{ parentTopicId: uuid\|null, position: int >= 0 }` | 200 `Topic` | 404 topic / parent (or parent in another direction); 409 parent is the topic itself or one of its descendants (cycle); 409 sibling name clash under the new parent |
-| DELETE | /api/topics/:id | — | 204 | 404; 409 topic has subtopics ("Delete or move its subtopics first") |
+| DELETE | /api/topics/:id | — | 204; its learning sessions are kept and their topic is set to null (Phase 5, sessions-api.md D5) | 404; 409 topic has subtopics ("Delete or move its subtopics first") |
 
 ### Move semantics (ordering + re-parenting in one operation)
 In ONE transaction:

@@ -15,6 +15,9 @@ const json = (status: number, body: unknown) =>
 const unauthorized = () =>
   json(401, { statusCode: 401, code: 'UNAUTHORIZED', message: 'Not signed in', requestId: 'r1' })
 
+/** The timer bar asks for the open session on every page of the app; nobody has one here. */
+const NO_ACTIVE_SESSION = () => json(200, { session: null, serverTime: new Date().toISOString() })
+
 /** Routes a fake server by "METHOD /path" and records every request. */
 function fakeServer(routes: Record<string, () => Response>) {
   const calls: { key: string; request: Request }[] = []
@@ -23,7 +26,7 @@ function fakeServer(routes: Record<string, () => Response>) {
     vi.fn(async (input: Request) => {
       const key = `${input.method} ${new URL(input.url).pathname}`
       calls.push({ key, request: input })
-      const handler = routes[key]
+      const handler = routes[key] ?? (key === 'GET /api/learning-sessions/active' ? NO_ACTIVE_SESSION : undefined)
       if (!handler) throw new Error(`Unexpected request: ${key}`)
       return handler()
     }),

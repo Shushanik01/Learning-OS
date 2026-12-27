@@ -17,7 +17,11 @@ export type ActivityAction =
   | 'RESOURCE_CREATED'
   | 'RESOURCE_DELETED'
   | 'FILE_UPLOADED'
-  | 'FILE_DELETED';
+  | 'FILE_DELETED'
+  | 'SESSION_COMPLETED'
+  | 'SESSION_LOGGED'
+  | 'SESSION_DELETED'
+  | 'SESSION_DISCARDED';
 
 export type ActivityEntity =
   | 'learning_direction'
@@ -25,7 +29,8 @@ export type ActivityEntity =
   | 'note'
   | 'resource'
   | 'note_file'
-  | 'resource_file';
+  | 'resource_file'
+  | 'learning_session';
 
 export interface ActivityEntry {
   actionType: ActivityAction;

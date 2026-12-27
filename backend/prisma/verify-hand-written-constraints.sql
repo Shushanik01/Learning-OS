@@ -54,11 +54,47 @@ BEGIN
     'resource_files_storage_key_format_check',
     'resource_files_checksum_format_check',
     'storage_deletions_object_key_format_check',
-    'storage_deletions_attempts_check'
+    'storage_deletions_attempts_check',
+    -- Phase 5: learning sessions and pauses.
+    'learning_sessions_ended_after_started_check',
+    'learning_sessions_duration_check',
+    'learning_sessions_manual_shape_check',
+    'learning_session_pauses_resumed_after_paused_check'
   ]) AS expected
   WHERE NOT EXISTS (
     SELECT 1 FROM pg_constraint c WHERE c.conname = expected AND c.contype = 'c'
   );
+
+  -- Phase 5: one open session, one open pause per session (partial unique
+  -- indexes) and no overlapping sessions (exclusion constraint).
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_indexes
+    WHERE schemaname = 'public'
+      AND indexname = 'learning_sessions_one_open_key'
+      AND indexdef LIKE 'CREATE UNIQUE INDEX%'
+      AND indexdef LIKE '%WHERE (ended_at IS NULL)%'
+  ) THEN
+    missing := array_append(missing, 'learning_sessions_one_open_key (unique WHERE ended_at IS NULL)');
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_indexes
+    WHERE schemaname = 'public'
+      AND indexname = 'learning_session_pauses_one_open_key'
+      AND indexdef LIKE 'CREATE UNIQUE INDEX%(session_id)%'
+      AND indexdef LIKE '%WHERE (resumed_at IS NULL)%'
+  ) THEN
+    missing := array_append(missing, 'learning_session_pauses_one_open_key (unique session_id WHERE resumed_at IS NULL)');
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint c
+    WHERE c.conname = 'learning_sessions_no_overlap_excl'
+      AND c.contype = 'x'
+      AND pg_get_constraintdef(c.oid) LIKE 'EXCLUDE USING gist (tstzrange(started_at, COALESCE(ended_at, %infinity%), %[)%) WITH &&)'
+  ) THEN
+    missing := array_append(missing, 'learning_sessions_no_overlap_excl (EXCLUDE gist tstzrange WITH &&)');
+  END IF;
 
   -- Topic hierarchy cycles are refused by a trigger (SRS 3.2). Its definition
   -- is compared too, so a weakened trigger (other timing, event or function)

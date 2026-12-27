@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { StartSessionButton } from '../sessions/StartSessionButton.tsx'
 import { DirectionEditForm } from './DirectionEditForm.tsx'
 import { type Direction, TOPIC_STATUSES } from './directionsApi.ts'
 import { DIRECTION_STATUS_LABELS, TOPIC_STATUS_LABELS } from './labels.ts'
@@ -39,6 +40,7 @@ export function DirectionHeader({ direction }: { direction: Direction }) {
         {!editing && (
           <button type="button" ref={editButton} onClick={() => setEditing(true)}>Edit</button>
         )}
+        <StartSessionButton directionId={direction.id} label="Start session" showReason />
       </div>
 
       {editing ? (

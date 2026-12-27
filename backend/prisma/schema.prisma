@@ -5,8 +5,9 @@
 //     tags, link tables, file metadata.
 //   - Authentication (section 12), app settings (section 13) and activity
 //     history (section 16).
-// Planner, sessions, reviews, DSA, interview, books/courses and backup tables
-// are added together with their modules, each in its own migration.
+// Later modules add their tables in their own migrations: file uploads
+// (Phase 4) and learning sessions (Phase 5) so far; planner, reviews, DSA,
+// interview, books/courses and backup tables come with their modules.
 //
 // Conventions (SRS section 17): UUID primary keys, TIMESTAMPTZ timestamps,
 // snake_case plural table names, explicit foreign keys. Constraints that
@@ -237,6 +238,7 @@ model LearningDirection {
   topics             Topic[]
   noteDirections     NoteDirection[]
   resourceDirections ResourceDirection[]
+  learningSessions   LearningSession[]
 
   @@map("learning_directions")
 }
@@ -258,10 +260,11 @@ model Topic {
   parent    Topic?            @relation("TopicTree", fields: [parentTopicId, directionId], references: [id, directionId], onDelete: Restrict)
   children  Topic[]           @relation("TopicTree")
 
-  noteTopics     NoteTopic[]
-  resourceTopics ResourceTopic[]
+  noteTopics       NoteTopic[]
+  resourceTopics   ResourceTopic[]
+  learningSessions LearningSession[]
 
-  // Target of the composite FK above.
+  // Target of the composite FKs (the parent topic above, learning_sessions).
   @@unique([id, directionId])
   // Sibling names are unique per parent. The migration creates this index
   // with NULLS NOT DISTINCT so root topics (parent NULL) are covered too.
@@ -516,6 +519,66 @@ model StorageDeletion {
 
   @@index([nextAttemptAt])
   @@map("storage_deletions")
+}
+
+// ---------------------------------------------------------------------------
+// Learning sessions (SRS 4.2, 4.3, 4.5). Contract: docs/architecture/sessions-api.md
+// ---------------------------------------------------------------------------
+// The timer is rebuilt from these timestamps; nothing runs on the server while
+// a session is open. Constraints Prisma cannot express are hand-written in the
+// migration and checked by prisma/verify-hand-written-constraints.sql:
+//   - at most one open session (partial unique index),
+//   - no two sessions overlap in time (exclusion constraint),
+//   - at most one open pause per session (partial unique index),
+//   - CHECKs on times, duration and the MANUAL shape.
+
+enum LearningSessionType {
+  /// Started with the timer: Start / Pause / Resume / Stop.
+  TIMER
+  /// Logged by hand after the fact: start time and duration.
+  MANUAL
+}
+
+model LearningSession {
+  id              String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  directionId     String              @map("direction_id") @db.Uuid
+  /// Optional; when set it must belong to the same direction (composite FK).
+  /// Deleting the topic detaches it (TopicsService sets this to NULL first).
+  topicId         String?             @map("topic_id") @db.Uuid
+  sessionType     LearningSessionType @map("session_type")
+  title           String?             @db.VarChar(200)
+  startedAt       DateTime            @map("started_at") @db.Timestamptz(6)
+  /// NULL while the session is open (running or paused).
+  endedAt         DateTime?           @map("ended_at") @db.Timestamptz(6)
+  /// Active time in whole seconds: (ended_at - started_at) minus the pauses.
+  /// Set together with ended_at.
+  durationSeconds BigInt?             @map("duration_seconds")
+  notes           String?
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // RESTRICT: sessions are history, so a direction that has them is not deleted.
+  direction LearningDirection @relation(fields: [directionId], references: [id], onDelete: Restrict)
+  topic     Topic?            @relation(fields: [topicId, directionId], references: [id, directionId], onDelete: Restrict)
+  pauses    LearningSessionPause[]
+
+  @@index([directionId])
+  @@index([topicId])
+  @@index([startedAt])
+  @@map("learning_sessions")
+}
+
+model LearningSessionPause {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sessionId String    @map("session_id") @db.Uuid
+  pausedAt  DateTime  @map("paused_at") @db.Timestamptz(6)
+  /// NULL while the pause is open; Stop closes it.
+  resumedAt DateTime? @map("resumed_at") @db.Timestamptz(6)
+
+  session LearningSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@map("learning_session_pauses")
 }
 
 // ---------------------------------------------------------------------------

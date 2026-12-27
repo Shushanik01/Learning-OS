@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import { navItems } from '../app/navigation.ts'
 import { useLogoutMutation } from '../features/auth/authApi.ts'
+import { TimerBar } from '../features/sessions/TimerBar.tsx'
 
 export function AppLayout() {
   const navigate = useNavigate()
@@ -29,6 +30,8 @@ export function AppLayout() {
         </button>
       </nav>
       <main className="content">
+        {/* On every page, so a running session is always visible and in reach. */}
+        <TimerBar />
         <Outlet />
       </main>
     </div>

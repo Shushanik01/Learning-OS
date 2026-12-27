@@ -8,6 +8,7 @@ import type {
   MoveTopicDto,
   UpdateTopicDto,
 } from './directions.schemas.js';
+import { isTransactionConflict } from '../common/db-errors.js';
 import { isPrismaError } from './prisma-errors.js';
 import { insertAt, renumberChanges } from './topic-ordering.js';
 
@@ -184,6 +185,12 @@ export class TopicsService {
         if ((await tx.topic.count({ where: { parentTopicId: id } })) > 0) {
           throw new ConflictException('Delete or move its subtopics first');
         }
+        // Sessions are history: they keep their time and lose only the topic (sessions-api.md, D5).
+        // The foreign key stays RESTRICT, so any other way of deleting a topic fails loudly.
+        // Written in SQL on purpose: nothing else about the sessions changes, and the direction
+        // lock held here keeps new sessions from picking this topic meanwhile.
+        await tx.$executeRaw`
+          UPDATE learning_sessions SET topic_id = NULL, updated_at = now() WHERE topic_id = ${id}::uuid`;
         await tx.topic.delete({ where: { id } });
         await this.activity.record(
           {
@@ -225,6 +232,11 @@ export class TopicsService {
       // slip past the check made under the lock.
       if (isPrismaError(error, 'P2002')) {
         throw new ConflictException('A topic with this name already exists here');
+      }
+      // A deadlock or timeout (for example against a session edit that locks the same
+      // direction): nothing was changed, so the client may simply try again.
+      if (isTransactionConflict(error)) {
+        throw new ConflictException('This direction is being changed right now. Try again in a moment.');
       }
       throw error;
     }

@@ -45,7 +45,7 @@ describe('Database foundation', () => {
         SELECT count(*) AS n FROM pg_tables
         WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`;
 
-      expect(models).toHaveLength(23); // + FileUpload, StorageDeletion (Phase 4)
+      expect(models).toHaveLength(25); // + FileUpload, StorageDeletion (Phase 4), LearningSession, LearningSessionPause (Phase 5)
       expect(Number(tables[0]?.n)).toBe(models?.length);
     });
 

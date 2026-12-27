@@ -10,6 +10,7 @@ import {
   useMoveTopicMutation,
   useUpdateTopicMutation,
 } from './directionsApi.ts'
+import { StartSessionButton } from '../sessions/StartSessionButton.tsx'
 import { DIFFICULTY_LABELS, TOPIC_STATUS_LABELS } from './labels.ts'
 import { MoveTopicForm } from './MoveTopicForm.tsx'
 import { TopicForm } from './TopicForm.tsx'
@@ -180,6 +181,12 @@ export function TopicNode({
       )}
 
       <div className="topic-actions">
+        <StartSessionButton
+          directionId={topic.directionId}
+          topicId={topic.id}
+          label="Start"
+          ariaLabel={`Start session on ${topic.name}`}
+        />
         <button type="button" onClick={(e) => open('add', e)} aria-label={`Add subtopic to ${topic.name}`}>
           Add subtopic
         </button>

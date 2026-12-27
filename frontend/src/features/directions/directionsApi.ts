@@ -139,8 +139,15 @@ export const directionsApi = api.injectEndpoints({
         method: 'PATCH',
         body,
       }),
-      // Notes and resources show direction names and colours.
-      invalidatesTags: (_result, _error, { id }) => [directionTag(id), DIRECTION_LIST, 'Note', 'Resource'],
+      // Notes, resources and sessions show direction names and colours.
+      invalidatesTags: (_result, _error, { id }) => [
+        directionTag(id),
+        DIRECTION_LIST,
+        'Note',
+        'Resource',
+        'LearningSession',
+        'ActiveSession',
+      ],
     }),
 
     deleteDirection: build.mutation<void, string>({
@@ -179,13 +186,15 @@ export const directionsApi = api.injectEndpoints({
         method: 'PATCH',
         body,
       }),
-      // Notes and resources show topic names.
+      // Notes, resources and sessions show topic names.
       invalidatesTags: (_result, _error, { directionId }) => [
         topicsOf(directionId),
         directionTag(directionId),
         DIRECTION_LIST,
         'Note',
         'Resource',
+        'LearningSession',
+        'ActiveSession',
       ],
     }),
 
@@ -204,12 +213,15 @@ export const directionsApi = api.injectEndpoints({
 
     deleteTopic: build.mutation<void, DeleteTopicRequest>({
       query: ({ id }) => ({ url: `/topics/${encodeURIComponent(id)}`, method: 'DELETE' }),
+      // Sessions on the deleted topic keep existing and lose the topic (the server detaches it).
       invalidatesTags: (_result, _error, { directionId }) => [
         topicsOf(directionId),
         directionTag(directionId),
         DIRECTION_LIST,
         'Note',
         'Resource',
+        'LearningSession',
+        'ActiveSession',
       ],
     }),
   }),

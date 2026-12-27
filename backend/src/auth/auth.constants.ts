@@ -16,3 +16,5 @@ export const PASSWORD_MAX_LENGTH = 128;
 
 export const CSRF_HEADER = 'x-csrf-token';
 export const TOTP_ISSUER = 'Learning OS';
+
+

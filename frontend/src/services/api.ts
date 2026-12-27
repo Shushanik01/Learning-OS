@@ -18,6 +18,6 @@ export const api = createApi({
     },
   }),
   // Cache tags: a write invalidates them, so every query that provides them refetches.
-  tagTypes: ['Direction', 'Topic', 'Note', 'Resource', 'Tag', 'File'],
+  tagTypes: ['Direction', 'Topic', 'Note', 'Resource', 'Tag', 'File', 'ActiveSession', 'LearningSession'],
   endpoints: () => ({}),
 })

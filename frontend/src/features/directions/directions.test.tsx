@@ -104,6 +104,8 @@ function createBackend() {
     'GET /api/learning-directions/by-slug/software-engineering': () =>
       json(200, { ...current, progress: progressOf(list) }),
     'GET /api/learning-directions/d1/topics': () => json(200, list),
+    // The Start buttons ask whether a session is already open.
+    'GET /api/learning-sessions/active': () => json(200, { session: null, serverTime: new Date().toISOString() }),
     'PATCH /api/learning-directions/d1': async (request) => {
       current = { ...current, ...(await bodyOf(request)) }
       return json(200, current)

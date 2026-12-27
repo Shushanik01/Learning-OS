@@ -8,6 +8,7 @@ import { SetupPage } from '../features/auth/SetupPage.tsx'
 import { DirectionPage } from '../features/directions/DirectionPage.tsx'
 import { NotesPage } from '../features/notes/NotesPage.tsx'
 import { ResourcesPage } from '../features/resources/ResourcesPage.tsx'
+import { SessionsPage } from '../features/sessions/SessionsPage.tsx'
 import { SettingsPage } from '../features/settings/SettingsPage.tsx'
 import { type NavItem, navItems } from './navigation.ts'
 
@@ -40,6 +41,7 @@ export const routes: RouteObject[] = [
           // Not in the sidebar (its order is fixed by the SRS); reached from links.
           { path: 'notes', element: <NotesPage /> },
           { path: 'resources', element: <ResourcesPage /> },
+          { path: 'sessions', element: <SessionsPage /> },
         ],
       },
     ],
