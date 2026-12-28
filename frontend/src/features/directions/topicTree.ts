@@ -1,13 +1,15 @@
 import type { Topic } from './directionsApi.ts'
 
-export interface TopicTreeNode {
-  topic: Topic
-  children: TopicTreeNode[]
-}
-
 export interface TopicProgress {
   completed: number
   total: number
+}
+
+export interface TopicTreeNode {
+  topic: Topic
+  children: TopicTreeNode[]
+  /** Completed / total leaves of this node's subtree (a leaf counts itself). Filled by buildTopicTree. */
+  progress: TopicProgress
 }
 
 export interface TopicOption {
@@ -28,7 +30,7 @@ function compareTopics(a: Topic, b: Topic) {
  */
 export function buildTopicTree(topics: readonly Topic[]): TopicTreeNode[] {
   const nodes = new Map<string, TopicTreeNode>()
-  for (const topic of topics) nodes.set(topic.id, { topic, children: [] })
+  for (const topic of topics) nodes.set(topic.id, { topic, children: [], progress: { completed: 0, total: 0 } })
 
   const roots: TopicTreeNode[] = []
   for (const node of nodes.values()) {
@@ -43,24 +45,28 @@ export function buildTopicTree(topics: readonly Topic[]): TopicTreeNode[] {
     for (const node of list) sortRecursively(node.children)
   }
   sortRecursively(roots)
+  for (const root of roots) fillProgress(root)
   return roots
 }
 
 /**
  * Progress counts leaves only, like the direction progress: a parent's own
- * status is set by hand and is not derived from its children.
+ * status is set by hand and is not derived from its children. It is computed
+ * once here, bottom-up, so rendering a node never walks its subtree again.
  */
-export function subtreeProgress(node: TopicTreeNode): TopicProgress {
+function fillProgress(node: TopicTreeNode): TopicProgress {
   if (node.children.length === 0) {
-    return { completed: node.topic.status === 'COMPLETED' ? 1 : 0, total: 1 }
+    node.progress = { completed: node.topic.status === 'COMPLETED' ? 1 : 0, total: 1 }
+  } else {
+    const sum = { completed: 0, total: 0 }
+    for (const child of node.children) {
+      const progress = fillProgress(child)
+      sum.completed += progress.completed
+      sum.total += progress.total
+    }
+    node.progress = sum
   }
-  return node.children.reduce<TopicProgress>(
-    (sum, child) => {
-      const progress = subtreeProgress(child)
-      return { completed: sum.completed + progress.completed, total: sum.total + progress.total }
-    },
-    { completed: 0, total: 0 },
-  )
+  return node.progress
 }
 
 /**

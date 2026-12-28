@@ -5,6 +5,7 @@ import { TopicForm } from './TopicForm.tsx'
 import { TopicNode } from './TopicNode.tsx'
 import type { TopicFormValues } from './topicFormValues.ts'
 import { buildTopicTree } from './topicTree.ts'
+import { useTopicExpansion } from './useTopicExpansion.ts'
 import './directions.css'
 
 interface TopicsPanelProps {
@@ -43,6 +44,9 @@ export function TopicsPanel({ directionId }: TopicsPanelProps) {
 
   // Rebuilt only when the server data changes.
   const roots = useMemo(() => buildTopicTree(topics ?? []), [topics])
+  const expansion = useTopicExpansion(directionId, topics)
+  // Expand/collapse only makes sense when some topic has subtopics (a parent implies a parent root).
+  const hasParents = roots.some((node) => node.children.length > 0)
 
   async function addTopLevel(values: TopicFormValues) {
     const result = await createTopic({
@@ -72,6 +76,12 @@ export function TopicsPanel({ directionId }: TopicsPanelProps) {
         <button type="button" ref={addButton} data-focus-key="add" onClick={() => setAdding(true)}>
           Add topic
         </button>
+        {hasParents && (
+          <>
+            <button type="button" onClick={expansion.expandAll}>Expand all</button>
+            <button type="button" onClick={expansion.collapseAll}>Collapse all</button>
+          </>
+        )}
       </div>
       {adding && (
         <TopicForm
@@ -90,6 +100,7 @@ export function TopicsPanel({ directionId }: TopicsPanelProps) {
               key={node.topic.id}
               node={node}
               roots={roots}
+              expansion={expansion}
               parentId={null}
               index={index}
               siblingCount={roots.length}

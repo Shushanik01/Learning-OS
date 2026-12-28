@@ -1,7 +1,7 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Provider } from 'react-redux'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeStore } from '../../app/store.ts'
 import { setSession } from '../auth/authSlice.ts'
 import { DirectionPage } from './DirectionPage.tsx'
@@ -191,6 +191,8 @@ function renderPage() {
 /** The <li> of one topic, found by its visible name. */
 const nodeOf = (name: string) => within(screen.getByText(name).closest('li')!)
 
+// The expanded/collapsed state is remembered in sessionStorage, which jsdom shares between tests.
+beforeEach(() => window.sessionStorage.clear())
 afterEach(() => vi.unstubAllGlobals())
 
 describe('direction header', () => {
@@ -338,7 +340,8 @@ describe('topic tree', () => {
     expect(algorithms.getByText('Graphs')).toBeInTheDocument()
     expect(algorithms.getByText('Sorting')).toBeInTheDocument()
     expect(nodeOf('Algorithms').queryByText('Networking')).not.toBeInTheDocument()
-    expect(algorithms.getByText('1 of 2 topics completed')).toBeInTheDocument()
+    expect(algorithms.getByText('1/2')).toBeInTheDocument()
+    expect(algorithms.getByText('1 of 2 subtopics completed')).toBeInTheDocument()
     expect(nodeOf('Graphs').getByText('Advanced')).toBeInTheDocument()
     expect(screen.getByLabelText('Status of Graphs')).toHaveValue('COMPLETED')
     expect(screen.getByLabelText('Status of Algorithms')).toHaveValue('IN_PROGRESS')
@@ -902,5 +905,231 @@ describe('move form and labels', () => {
       expect(label.toLowerCase(), `"${label}" must contain "${visible}"`).toContain(visible)
       expect(label).toContain('Algorithms')
     }
+  })
+})
+
+/**
+ * A seeded-roadmap-sized tree: 4 groups, each with 2 levels of 3 leaves (36 topics).
+ * Names are unique ("Group 1", "Level 1.2", "Leaf 1.2.3").
+ */
+function bigTopics(): Topic[] {
+  const list: Topic[] = []
+  for (let g = 1; g <= 4; g += 1) {
+    list.push(topic(`g${g}`, `Group ${g}`, null, g))
+    for (let l = 1; l <= 2; l += 1) {
+      list.push(topic(`l${g}${l}`, `Level ${g}.${l}`, `g${g}`, l))
+      for (let f = 1; f <= 3; f += 1) {
+        // One completed leaf in Level 1.1 gives the parents a non-zero count to show.
+        const status = g === 1 && l === 1 && f === 1 ? 'COMPLETED' : 'NOT_STARTED'
+        list.push(topic(`f${g}${l}${f}`, `Leaf ${g}.${l}.${f}`, `l${g}${l}`, f, { status }))
+      }
+    }
+  }
+  return list
+}
+
+const STORAGE_KEY = 'learning-os:topic-expansion:d1'
+
+describe('expanding and collapsing the tree', () => {
+  it('starts with every node expanded when the direction has at most 30 topics', async () => {
+    fakeServer()
+    renderPage()
+    await screen.findByText('Algorithms')
+
+    expect(screen.getByRole('button', { name: 'Subtopics of Algorithms' })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText('Graphs')).toBeInTheDocument()
+  })
+
+  it('starts with every node collapsed when the direction has more than 30 topics', async () => {
+    fakeServer({ 'GET /api/learning-directions/d1/topics': () => json(200, bigTopics()) })
+    renderPage()
+    await screen.findByText('Group 1')
+
+    expect(screen.getByText('Group 4')).toBeInTheDocument()
+    expect(screen.queryByText('Level 1.1')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Subtopics of Group 1' })).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('treats exactly 30 topics as small and 31 as big', async () => {
+    const thirty = Array.from({ length: 30 }, (_, i) =>
+      i === 0 ? topic('p', 'Parent', null, 0) : topic(`c${i}`, `Child ${i}`, 'p', i),
+    )
+    fakeServer({ 'GET /api/learning-directions/d1/topics': () => json(200, thirty) })
+    renderPage()
+    await screen.findByText('Parent')
+    expect(screen.getByText('Child 1')).toBeInTheDocument()
+    cleanup()
+    window.sessionStorage.clear() // the first run saved its default
+
+    const thirtyOne = [...thirty, topic('c30', 'Child 30', 'p', 30)]
+    fakeServer({ 'GET /api/learning-directions/d1/topics': () => json(200, thirtyOne) })
+    renderPage()
+    await screen.findByText('Parent')
+    expect(screen.queryByText('Child 1')).not.toBeInTheDocument()
+  })
+
+  it('expands and collapses everything with the toolbar buttons', async () => {
+    fakeServer({ 'GET /api/learning-directions/d1/topics': () => json(200, bigTopics()) })
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Group 1')
+
+    await user.click(screen.getByRole('button', { name: 'Expand all' }))
+    expect(screen.getByText('Leaf 1.1.1')).toBeInTheDocument()
+    expect(screen.getByText('Leaf 4.2.3')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Subtopics of Level 2.1' })).toHaveAttribute('aria-expanded', 'true')
+
+    await user.click(screen.getByRole('button', { name: 'Collapse all' }))
+    expect(screen.queryByText('Level 1.1')).not.toBeInTheDocument()
+    expect(screen.getByText('Group 4')).toBeInTheDocument()
+  })
+
+  it('also overrides nodes the user toggled by hand', async () => {
+    fakeServer()
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Algorithms')
+
+    await user.click(screen.getByRole('button', { name: 'Subtopics of Algorithms' })) // closed by hand
+    await user.click(screen.getByRole('button', { name: 'Expand all' }))
+    expect(screen.getByText('Graphs')).toBeInTheDocument()
+  })
+
+  it('hides the toolbar buttons when no topic has subtopics', async () => {
+    fakeServer({ 'GET /api/learning-directions/d1/topics': () => json(200, [topic('a', 'Alone', null, 0)]) })
+    renderPage()
+    await screen.findByText('Alone')
+
+    expect(screen.queryByRole('button', { name: 'Expand all' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Collapse all' })).not.toBeInTheDocument()
+  })
+
+  it('keeps what the user opened while the topics are refetched', async () => {
+    const list = bigTopics()
+    const server = fakeServer({
+      'GET /api/learning-directions/d1/topics': () => json(200, list),
+      'PATCH /api/topics/l11': async (request) => {
+        Object.assign(list.find((item) => item.id === 'l11')!, await request.clone().json())
+        return json(200, list.find((item) => item.id === 'l11'))
+      },
+    })
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: 'Subtopics of Group 1' }))
+    expect(screen.getByText('Level 1.1')).toBeInTheDocument()
+
+    await user.selectOptions(screen.getByLabelText('Status of Level 1.1'), 'IN_PROGRESS')
+    await waitFor(() => expect(server.callsTo('GET /api/learning-directions/d1/topics')).toHaveLength(2))
+
+    await waitFor(() => expect(screen.getByLabelText('Status of Level 1.1')).toHaveValue('IN_PROGRESS'))
+    expect(screen.getByRole('button', { name: 'Subtopics of Group 1' })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('button', { name: 'Subtopics of Group 2' })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByText('Leaf 1.1.1')).not.toBeInTheDocument()
+  })
+
+  it('expands the parent when a subtopic is added to it', async () => {
+    fakeServer()
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: 'Subtopics of Algorithms' }))
+    expect(screen.queryByText('Graphs')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Add subtopic to Algorithms' }))
+    const form = within(screen.getByRole('form', { name: 'Add subtopic to Algorithms' }))
+    await user.type(form.getByLabelText('Name'), 'Hashing')
+    await user.click(form.getByRole('button', { name: 'Add subtopic' }))
+
+    expect(await screen.findByText('Hashing')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Subtopics of Algorithms' })).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('expands a collapsed big-tree parent when a subtopic is added to it', async () => {
+    const list = bigTopics()
+    fakeServer({
+      'GET /api/learning-directions/d1/topics': () => json(200, list),
+      'POST /api/learning-directions/d1/topics': async (request) => {
+        const body = (await request.clone().json()) as { name: string; parentTopicId: string }
+        const created = topic('new-1', body.name, body.parentTopicId, 9)
+        list.push(created)
+        return json(201, created)
+      },
+    })
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: 'Add subtopic to Group 3' }))
+    const form = within(screen.getByRole('form', { name: 'Add subtopic to Group 3' }))
+    await user.type(form.getByLabelText('Name'), 'Extra level')
+    await user.click(form.getByRole('button', { name: 'Add subtopic' }))
+
+    expect(await screen.findByText('Extra level')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Subtopics of Group 3' })).toHaveAttribute('aria-expanded', 'true')
+  })
+})
+
+describe('remembering the expanded state for the browser session', () => {
+  it('restores what was opened after the panel is mounted again', async () => {
+    fakeServer({ 'GET /api/learning-directions/d1/topics': () => json(200, bigTopics()) })
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: 'Subtopics of Group 2' }))
+    expect(screen.getByText('Level 2.1')).toBeInTheDocument()
+    cleanup() // leaving the tab or the page unmounts the panel
+
+    renderPage()
+    await screen.findByText('Group 2')
+    expect(screen.getByText('Level 2.1')).toBeInTheDocument()
+    expect(screen.queryByText('Level 1.1')).not.toBeInTheDocument()
+  })
+
+  it('keeps a state saved by "Collapse all" on a small tree', async () => {
+    fakeServer()
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: 'Collapse all' }))
+    cleanup()
+
+    renderPage()
+    await screen.findByText('Algorithms')
+    expect(screen.queryByText('Graphs')).not.toBeInTheDocument()
+  })
+
+  it('ignores ids of topics that no longer exist', async () => {
+    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ defaultExpanded: false, overrides: { ghost: true, t1: true } }))
+    fakeServer()
+    renderPage()
+    await screen.findByText('Algorithms')
+
+    expect(screen.getByText('Graphs')).toBeInTheDocument()
+  })
+
+  it.each(['{not json', '"text"', 'null', '{"defaultExpanded":"yes","overrides":{}}', '{"defaultExpanded":true,"overrides":[1]}'])(
+    'falls back to the default for unusable saved data (%s)',
+    async (saved) => {
+      window.sessionStorage.setItem(STORAGE_KEY, saved)
+      fakeServer({ 'GET /api/learning-directions/d1/topics': () => json(200, bigTopics()) })
+      renderPage()
+      await screen.findByText('Group 1')
+
+      expect(screen.queryByText('Level 1.1')).not.toBeInTheDocument()
+    },
+  )
+})
+
+describe('subtree progress on parent nodes', () => {
+  it('shows completed/total leaves with a spoken label, only on parents', async () => {
+    fakeServer({ 'GET /api/learning-directions/d1/topics': () => json(200, bigTopics()) })
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Group 1')
+
+    const group1 = screen.getByText('Group 1').closest('li')!
+    expect(within(group1).getByText('1/6')).toBeInTheDocument()
+    expect(within(group1).getByText('1 of 6 subtopics completed')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Expand all' }))
+    const level = screen.getByText('Level 1.1').closest('li')!
+    expect(within(level).getByText('1 of 3 subtopics completed')).toBeInTheDocument()
+    const leaf = screen.getByText('Leaf 1.1.1').closest('li')!
+    expect(within(leaf).queryByText(/subtopics completed/)).not.toBeInTheDocument()
   })
 })

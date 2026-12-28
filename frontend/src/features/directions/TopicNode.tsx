@@ -15,7 +15,8 @@ import { DIFFICULTY_LABELS, TOPIC_STATUS_LABELS } from './labels.ts'
 import { MoveTopicForm } from './MoveTopicForm.tsx'
 import { TopicForm } from './TopicForm.tsx'
 import type { TopicFormValues } from './topicFormValues.ts'
-import { endPosition, subtreeProgress, type TopicTreeNode, validNewParents } from './topicTree.ts'
+import { endPosition, type TopicTreeNode, validNewParents } from './topicTree.ts'
+import type { TopicExpansion } from './useTopicExpansion.ts'
 import './directions.css'
 
 type Mode = 'view' | 'add' | 'edit' | 'move' | 'delete'
@@ -24,6 +25,8 @@ interface TopicNodeProps {
   node: TopicTreeNode
   /** The whole tree: "Move to…" needs every possible new parent. */
   roots: TopicTreeNode[]
+  /** Which nodes are open is owned by the panel, so it survives refetches and "Expand all". */
+  expansion: TopicExpansion
   /** Parent as the tree sees it (null for top level, also for orphans). */
   parentId: string | null
   index: number
@@ -37,6 +40,7 @@ interface TopicNodeProps {
 export function TopicNode({
   node,
   roots,
+  expansion,
   parentId,
   index,
   siblingCount,
@@ -49,7 +53,6 @@ export function TopicNode({
   const [moveTopic, moving] = useMoveTopicMutation()
   const [deleteTopic, deleting] = useDeleteTopicMutation()
 
-  const [expanded, setExpanded] = useState(true)
   const [mode, setMode] = useState<Mode>('view')
   // Errors of the status select, move up/down and delete. The add/edit forms keep their own.
   const [actionError, setActionError] = useState<unknown>(null)
@@ -65,7 +68,8 @@ export function TopicNode({
 
   const busy = creating.isLoading || updating.isLoading || moving.isLoading || deleting.isLoading
   const hasChildren = children.length > 0
-  const progress = subtreeProgress(node)
+  const { progress } = node
+  const expanded = expansion.isExpanded(topic.id)
 
   function open(next: Mode, event: MouseEvent<HTMLButtonElement>) {
     opener.current = event.currentTarget
@@ -117,7 +121,7 @@ export function TopicNode({
       status: values.status,
     })
     if (result.error) return result.error
-    setExpanded(true) // otherwise the new subtopic would be hidden
+    expansion.expand(topic.id) // otherwise the new subtopic would be hidden
     close()
   }
 
@@ -150,7 +154,7 @@ export function TopicNode({
             aria-expanded={expanded}
             data-focus-key={topic.id}
             aria-controls={expanded ? childrenId : undefined}
-            onClick={() => setExpanded(!expanded)}
+            onClick={() => expansion.toggle(topic.id)}
           >
             <span aria-hidden="true">{expanded ? '▾' : '▸'}</span>
           </button>
@@ -158,6 +162,15 @@ export function TopicNode({
           <span className="topic-toggle-spacer" aria-hidden="true" />
         )}
         <span className="topic-name">{topic.name}</span>
+        {hasChildren && (
+          <span className="topic-progress">
+            {/* The slash form is compact; screen readers get the words instead. */}
+            <span aria-hidden="true">{progress.completed}/{progress.total}</span>
+            <span className="dir-visually-hidden">
+              {progress.completed} of {progress.total} {progress.total === 1 ? 'subtopic' : 'subtopics'} completed
+            </span>
+          </span>
+        )}
         {topic.difficulty && <span className="topic-badge">{DIFFICULTY_LABELS[topic.difficulty]}</span>}
         <select
           className="topic-status"
@@ -174,11 +187,6 @@ export function TopicNode({
       </div>
 
       {topic.description && <p className="topic-description">{topic.description}</p>}
-      {hasChildren && (
-        <p className="topic-progress">
-          {progress.completed} of {progress.total} {progress.total === 1 ? 'topic' : 'topics'} completed
-        </p>
-      )}
 
       <div className="topic-actions">
         <StartSessionButton
@@ -249,12 +257,14 @@ export function TopicNode({
           options={validNewParents(roots, topic.id)}
           busy={busy}
           onCancel={() => close()}
-          onSubmit={(newParentId) =>
+          onSubmit={(newParentId) => {
+            // Open the new parent first: the focus step after the move needs the topic on screen.
+            if (newParentId) expansion.expand(newParentId)
             void moveTo(newParentId, endPosition(roots, newParentId, topic.id), topic.id).then((ok) => {
               // The node may be re-created under its new parent, so the panel moves the focus.
               if (ok) close(false)
             })
-          }
+          }}
         />
       )}
       {mode === 'delete' && (
@@ -278,6 +288,7 @@ export function TopicNode({
               key={child.topic.id}
               node={child}
               roots={roots}
+              expansion={expansion}
               parentId={topic.id}
               index={childIndex}
               siblingCount={children.length}

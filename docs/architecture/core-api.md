@@ -55,6 +55,19 @@ A direction with a slug is "fixed": `isFixed: true`. Fixed directions cannot be 
 lets a client set or change a slug. The list of slugs is exported from
 `backend/src/directions/fixed-directions.ts` (FIXED_DIRECTIONS).
 
+### Seeded roadmaps (Phase 6.1)
+Migration `20261228100000_seed_learning_roadmaps` gives four fixed directions a full roadmap
+as **ordinary topics** (the user can rename, move, re-status or delete any of them):
+`cs-fundamentals` (9 groups), `mathematics` (9), `computational-thinking` (10) and
+`cyber-security` (12), with the group lists and order taken from SRS 9.3, 9.4, 9.5 and the Cyber
+Security addendum. Each group has four level topics, `Foundation` (BEGINNER), `Intermediate`
+(INTERMEDIATE), `Advanced` (ADVANCED) and `Advanced / Senior` (ADVANCED), and each level has 3–6
+subtopics with the level's difficulty: 841 topics in all. The seed reuses a topic that already
+has the same name under the same parent, appends new topics after existing siblings, skips a
+missing direction, and changes nothing when it runs again. System Design, AI Engineering,
+Cloud & DevOps and Software Engineering get no seed (SRS 9.1, 9.2: the user builds them).
+`test/db/roadmaps.db-spec.ts` checks the result.
+
 ## Direction response
 ```ts
 interface Direction {
