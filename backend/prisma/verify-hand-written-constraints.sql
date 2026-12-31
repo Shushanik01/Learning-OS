@@ -59,11 +59,35 @@ BEGIN
     'learning_sessions_ended_after_started_check',
     'learning_sessions_duration_check',
     'learning_sessions_manual_shape_check',
-    'learning_session_pauses_resumed_after_paused_check'
+    'learning_session_pauses_resumed_after_paused_check',
+    -- Phase 6.2: DSA attempts.
+    'dsa_problem_attempts_time_spent_check'
   ]) AS expected
   WHERE NOT EXISTS (
     SELECT 1 FROM pg_constraint c WHERE c.conname = expected AND c.contype = 'c'
   );
+
+  -- Phase 6.2: problem titles are case-insensitive unique; at most one primary
+  -- pattern per problem.
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_indexes
+    WHERE schemaname = 'public'
+      AND indexname = 'dsa_problems_title_lower_key'
+      AND indexdef LIKE 'CREATE UNIQUE INDEX%'
+      AND indexdef LIKE '%lower((title)::text)%'
+  ) THEN
+    missing := array_append(missing, 'dsa_problems_title_lower_key (unique lower(title))');
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_indexes
+    WHERE schemaname = 'public'
+      AND indexname = 'dsa_pattern_problems_one_primary_key'
+      AND indexdef LIKE 'CREATE UNIQUE INDEX%(problem_id)%'
+      AND indexdef LIKE '%WHERE is_primary'
+  ) THEN
+    missing := array_append(missing, 'dsa_pattern_problems_one_primary_key (unique problem_id WHERE is_primary)');
+  END IF;
 
   -- Phase 5: one open session, one open pause per session (partial unique
   -- indexes) and no overlapping sessions (exclusion constraint).

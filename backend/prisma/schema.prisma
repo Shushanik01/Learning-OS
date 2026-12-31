@@ -263,6 +263,8 @@ model Topic {
   noteTopics       NoteTopic[]
   resourceTopics   ResourceTopic[]
   learningSessions LearningSession[]
+  /// Set when this topic is a DSA pattern (a root topic of the fixed "dsa" direction).
+  dsaPattern       DsaPattern?
 
   // Target of the composite FKs (the parent topic above, learning_sessions).
   @@unique([id, directionId])
@@ -558,8 +560,8 @@ model LearningSession {
   updatedAt       DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   // RESTRICT: sessions are history, so a direction that has them is not deleted.
-  direction LearningDirection @relation(fields: [directionId], references: [id], onDelete: Restrict)
-  topic     Topic?            @relation(fields: [topicId, directionId], references: [id, directionId], onDelete: Restrict)
+  direction LearningDirection      @relation(fields: [directionId], references: [id], onDelete: Restrict)
+  topic     Topic?                 @relation(fields: [topicId, directionId], references: [id, directionId], onDelete: Restrict)
   pauses    LearningSessionPause[]
 
   @@index([directionId])
@@ -609,4 +611,111 @@ model ActivityLog {
   @@index([createdAt])
   @@index([actionType])
   @@map("activity_logs")
+}
+
+// ---------------------------------------------------------------------------
+// Data Structures & Algorithms (SRS section 6, Phase 6.2, docs/architecture/dsa-api.md)
+// ---------------------------------------------------------------------------
+
+enum DsaProblemDifficulty {
+  EASY
+  MEDIUM
+  HARD
+
+  @@map("dsa_problem_difficulty")
+}
+
+enum DsaProblemStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  SOLVED
+  /// Solved before, but due for another go. Counts as solved in progress.
+  REVIEW
+
+  @@map("dsa_problem_status")
+}
+
+enum DsaAttemptResult {
+  FAILED
+  SOLVED
+
+  @@map("dsa_attempt_result")
+}
+
+/// A pattern IS a topic of the fixed "dsa" direction: its name, description and
+/// order live on that topic, so the two can never disagree, and sessions, notes
+/// and resources can link to a pattern like to any topic.
+model DsaPattern {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  topicId   String   @unique @map("topic_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // Deleting the topic deletes the pattern, unless the pattern still has
+  // problems (RESTRICT on dsa_pattern_problems.pattern_id stops the cascade).
+  topic    Topic               @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  problems DsaPatternProblem[]
+
+  @@map("dsa_patterns")
+}
+
+model DsaProblem {
+  id          String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title       String               @db.VarChar(250)
+  description String?
+  difficulty  DsaProblemDifficulty
+  status      DsaProblemStatus     @default(NOT_STARTED)
+  platform    String?              @db.VarChar(50)
+  problemUrl  String?              @map("problem_url") @db.VarChar(2048)
+  solutionUrl String?              @map("solution_url") @db.VarChar(2048)
+  createdAt   DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  patterns DsaPatternProblem[]
+  attempts DsaProblemAttempt[]
+
+  // Titles are unique without regard to case: the migration creates the
+  // expression index dsa_problems_title_lower_key (Prisma cannot express it;
+  // prisma/verify-hand-written-constraints.sql checks it).
+  @@index([status])
+  @@index([difficulty])
+  @@map("dsa_problems")
+}
+
+/// Which patterns a problem belongs to. Every problem has at least one and
+/// exactly one primary (the service guarantees "at least one"; the partial
+/// unique index dsa_pattern_problems_one_primary_key, hand-written, allows at
+/// most one primary per problem).
+model DsaPatternProblem {
+  patternId String  @map("pattern_id") @db.Uuid
+  problemId String  @map("problem_id") @db.Uuid
+  isPrimary Boolean @default(false) @map("is_primary")
+  /// Order of the problem inside the pattern: appended as max + 1.
+  sortOrder Int     @default(0) @map("sort_order")
+
+  pattern DsaPattern @relation(fields: [patternId], references: [id], onDelete: Restrict)
+  problem DsaProblem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+
+  @@id([patternId, problemId])
+  @@index([problemId])
+  @@map("dsa_pattern_problems")
+}
+
+model DsaProblemAttempt {
+  id               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  problemId        String           @map("problem_id") @db.Uuid
+  result           DsaAttemptResult
+  /// 1..86400 when set (CHECK dsa_problem_attempts_time_spent_check).
+  timeSpentSeconds BigInt?          @map("time_spent_seconds")
+  approachNotes    String?          @map("approach_notes")
+  mistakes         String?
+  solutionNotes    String?          @map("solution_notes")
+  attemptedAt      DateTime         @map("attempted_at") @db.Timestamptz(6)
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  problem DsaProblem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+
+  @@index([problemId, attemptedAt])
+  @@map("dsa_problem_attempts")
 }
