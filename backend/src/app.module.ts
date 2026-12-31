@@ -15,6 +15,7 @@ import { LibraryModule } from './library/library.module.js';
 import { FilesModule } from './files/files.module.js';
 import { StorageModule } from './storage/storage.module.js';
 import { SessionsModule } from './sessions/sessions.module.js';
+import { DsaModule } from './dsa/dsa.module.js';
 
 @Module({
   imports: [
@@ -33,6 +34,7 @@ import { SessionsModule } from './sessions/sessions.module.js';
     StorageModule,
     FilesModule,
     SessionsModule,
+    DsaModule,
   ],
   providers: [
     { provide: APP_PIPE, useClass: ZodValidationPipe },

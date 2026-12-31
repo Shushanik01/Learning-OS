@@ -4,6 +4,8 @@ export interface NavItem {
   /**
    * Set on the learning sections: each one shows exactly one fixed Learning
    * Direction, found by this slug (created by a backend migration).
+   * `/dsa` has a fixed direction too (`dsa`) but no slug here: it opens its own
+   * page (features/dsa) instead of the generic DirectionPage.
    */
   directionSlug?: string
 }

@@ -89,7 +89,7 @@ describe('Learning directions and topics on the real database', () => {
         color: null,
         status: 'ACTIVE',
       });
-      expect(res.body[8]).toMatchObject({ slug: null, isFixed: false });
+      expect(res.body[FIXED_DIRECTIONS.length]).toMatchObject({ slug: null, isFixed: false });
     });
 
     it('computes progress over leaf topics and counts every status', async () => {

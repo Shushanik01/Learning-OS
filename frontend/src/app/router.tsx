@@ -6,6 +6,8 @@ import { LoginPage } from '../features/auth/LoginPage.tsx'
 import { RequireAuth } from '../features/auth/RequireAuth.tsx'
 import { SetupPage } from '../features/auth/SetupPage.tsx'
 import { DirectionPage } from '../features/directions/DirectionPage.tsx'
+import { DsaPage } from '../features/dsa/DsaPage.tsx'
+import { DsaProblemPage } from '../features/dsa/DsaProblemPage.tsx'
 import { NotesPage } from '../features/notes/NotesPage.tsx'
 import { ResourcesPage } from '../features/resources/ResourcesPage.tsx'
 import { SessionsPage } from '../features/sessions/SessionsPage.tsx'
@@ -18,6 +20,7 @@ function pageFor(item: NavItem) {
     // key: a new page instance per section, so no state leaks between directions.
     return <DirectionPage key={item.directionSlug} slug={item.directionSlug} title={item.label} />
   }
+  if (item.path === '/dsa') return <DsaPage />
   if (item.path === '/settings') return <SettingsPage />
   return <PlaceholderPage title={item.label} />
 }
@@ -42,6 +45,7 @@ export const routes: RouteObject[] = [
           { path: 'notes', element: <NotesPage /> },
           { path: 'resources', element: <ResourcesPage /> },
           { path: 'sessions', element: <SessionsPage /> },
+          { path: 'dsa/problems/:problemId', element: <DsaProblemPage /> },
         ],
       },
     ],

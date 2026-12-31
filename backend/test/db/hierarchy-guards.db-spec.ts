@@ -38,6 +38,8 @@ describe('Phase 2 database guards', () => {
 
   describe('fixed directions seed', () => {
     it('creates the eight fixed directions and can run again without duplicates', async () => {
+      // `dsa` is the ninth: it comes from the later DSA migration (see dsa.db-spec.ts).
+      const phase2 = FIXED_DIRECTIONS.filter((d) => d.slug !== 'dsa');
       // A fixed string from the repository, not user input.
       await prisma.$executeRawUnsafe(seedStatement());
       await prisma.$executeRawUnsafe(seedStatement());
@@ -45,7 +47,7 @@ describe('Phase 2 database guards', () => {
       const rows = await prisma.learningDirection.findMany({ select: { slug: true, name: true } });
       expect(rows).toHaveLength(8);
       expect(new Map(rows.map((r) => [r.slug, r.name]))).toEqual(
-        new Map(FIXED_DIRECTIONS.map((d) => [d.slug, d.name])),
+        new Map(phase2.map((d) => [d.slug, d.name])),
       );
     });
 

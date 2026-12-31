@@ -9,6 +9,8 @@ import type {
   UpdateTopicDto,
 } from './directions.schemas.js';
 import { isTransactionConflict } from '../common/db-errors.js';
+import { DSA_DIRECTION_SLUG } from '../dsa/dsa.constants.js';
+import { dsaError, isPatternLinkViolation } from '../dsa/dsa.errors.js';
 import { isPrismaError } from './prisma-errors.js';
 import { insertAt, renumberChanges } from './topic-ordering.js';
 
@@ -51,6 +53,8 @@ export class TopicsService {
     const parentTopicId = dto.parentTopicId ?? null;
 
     const row = await this.inLockedDirection(directionId, async (tx) => {
+      // The topics of the DSA direction are its patterns; they have their own create route.
+      if (await this.isDsaDirection(tx, directionId)) throw dsaError.topicsArePatterns();
       await this.assertParentUsable(tx, directionId, parentTopicId);
       await this.assertNameFree(tx, directionId, parentTopicId, dto.name);
 
@@ -118,6 +122,11 @@ export class TopicsService {
       const newParentId = dto.parentTopicId;
       const parentChanged = newParentId !== topic.parentTopicId;
 
+      // A DSA pattern is a root topic: nothing goes below it, and it goes below nothing.
+      if (newParentId !== null && (await this.isDsaDirection(tx, directionId))) {
+        throw dsaError.patternStaysTopLevel();
+      }
+
       if (newParentId !== null) {
         // 409 and not 404: the topic exists, the request is just not allowed.
         if (newParentId === id) {
@@ -180,6 +189,11 @@ export class TopicsService {
   async remove(id: string): Promise<void> {
     try {
       await this.inLockedTopic(id, async (tx, topic) => {
+        // A DSA pattern with problems stays. Checked first for a clear answer; the foreign key
+        // (RESTRICT) is the final judge when a problem is linked at this very moment.
+        const problemLinks = await tx.dsaPatternProblem.count({ where: { pattern: { topicId: id } } });
+        if (problemLinks > 0) throw dsaError.patternHasProblems();
+
         // Refused (not cascaded): deleting a subtree by accident would be easy
         // and cannot be undone.
         if ((await tx.topic.count({ where: { parentTopicId: id } })) > 0) {
@@ -203,6 +217,9 @@ export class TopicsService {
         );
       });
     } catch (error) {
+      // Deleting the topic cascades to its pattern row, and a problem linked in the meantime
+      // makes that fail on the pattern link's foreign key.
+      if (isPatternLinkViolation(error)) throw dsaError.patternHasProblems();
       if (isPrismaError(error, 'P2003')) {
         throw new ConflictException('Delete or move its subtopics first');
       }
@@ -263,6 +280,15 @@ export class TopicsService {
       if (topic === null) throw topicNotFound();
       return work(tx, topic);
     });
+  }
+
+  /** Looked up by slug, not by name: the name is the user's to read, the slug is the identity. */
+  private async isDsaDirection(tx: Tx, directionId: string): Promise<boolean> {
+    const direction = await tx.learningDirection.findUnique({
+      where: { id: directionId },
+      select: { slug: true },
+    });
+    return direction?.slug === DSA_DIRECTION_SLUG;
   }
 
   /** 404 for a missing parent AND for one in another direction: do not reveal other directions' ids. */

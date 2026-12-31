@@ -21,7 +21,12 @@ export type ActivityAction =
   | 'SESSION_COMPLETED'
   | 'SESSION_LOGGED'
   | 'SESSION_DELETED'
-  | 'SESSION_DISCARDED';
+  | 'SESSION_DISCARDED'
+  | 'DSA_PATTERN_CREATED'
+  | 'DSA_PROBLEM_CREATED'
+  | 'DSA_PROBLEM_DELETED'
+  | 'DSA_PROBLEM_STATUS_CHANGED'
+  | 'DSA_ATTEMPT_LOGGED';
 
 export type ActivityEntity =
   | 'learning_direction'
@@ -30,7 +35,9 @@ export type ActivityEntity =
   | 'resource'
   | 'note_file'
   | 'resource_file'
-  | 'learning_session';
+  | 'learning_session'
+  | 'dsa_pattern'
+  | 'dsa_problem';
 
 export interface ActivityEntry {
   actionType: ActivityAction;

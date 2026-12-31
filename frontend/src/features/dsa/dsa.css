@@ -1,0 +1,262 @@
+/* Data Structures & Algorithms. Colours are mixed from currentColor so light and dark both work.
+   The page also carries the `dir-page` class, which brings the shared button and focus styles. */
+
+.dsa-page {
+  min-width: 0;
+}
+
+.dsa-page h2,
+.dsa-page h3,
+.dsa-page h4 {
+  overflow-wrap: anywhere;
+}
+
+.dsa-page h3 {
+  margin: 0.5rem 0;
+}
+
+.dsa-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- Summary ---- */
+
+.dsa-summary {
+  margin: 0.75rem 0 1rem;
+}
+
+.dsa-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.8rem;
+}
+
+.dsa-progress progress {
+  flex: 1 1 10rem;
+  max-width: 24rem;
+  height: 0.9rem;
+}
+
+.dsa-summary-line {
+  margin: 0.3rem 0 0;
+  font-size: 0.95rem;
+}
+
+/* ---- Badges and chips ---- */
+
+.dsa-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 0.4rem;
+}
+
+.dsa-badge {
+  padding: 0 0.55rem;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.dsa-difficulty-easy,
+.dsa-status-solved,
+.dsa-result-solved {
+  background: color-mix(in srgb, #2e9e5b 25%, transparent);
+}
+
+.dsa-difficulty-medium,
+.dsa-status-in-progress,
+.dsa-status-review {
+  background: color-mix(in srgb, #d9a21b 25%, transparent);
+}
+
+.dsa-difficulty-hard,
+.dsa-result-failed {
+  background: color-mix(in srgb, #d6455d 25%, transparent);
+}
+
+.dsa-platform {
+  font-size: 0.85rem;
+  opacity: 0.85;
+  overflow-wrap: anywhere;
+}
+
+.dsa-chips {
+  margin: 0.3rem 0;
+}
+
+/* The primary pattern is bold with a solid outline (also announced as "(primary)"). */
+.dsa-chip-primary {
+  font-weight: 600;
+  outline: 1px solid currentColor;
+}
+
+/* ---- Lists ---- */
+
+.dsa-problem-list,
+.dsa-pattern-list,
+.dsa-attempt-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dsa-total {
+  margin: 0.5rem 0;
+  font-weight: 600;
+}
+
+.dsa-problem h3,
+.dsa-pattern h3 {
+  font-size: 1.05rem;
+}
+
+.dsa-pattern-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.8rem;
+  font-size: 0.9rem;
+}
+
+.dsa-pattern-progress progress {
+  width: 8rem;
+  max-width: 100%;
+  height: 0.6rem;
+}
+
+/* A link that looks like the page's buttons (it navigates, so it is a link for the keyboard and the screen reader). */
+.dsa-page .dsa-link-button {
+  display: inline-block;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  border-radius: 4px;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* ---- Forms ---- */
+
+.dsa-form {
+  max-width: 38rem;
+}
+
+.dsa-form label {
+  min-width: 0;
+}
+
+.dsa-form input[type='text'],
+.dsa-form input[type='search'],
+.dsa-form input[type='number'],
+.dsa-form input[type='datetime-local'],
+.dsa-form select,
+.dsa-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+}
+
+.dsa-field-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.dsa-field-row > label {
+  flex: 1 1 11rem;
+}
+
+.dsa-radio-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+}
+
+.dsa-pattern-picks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dsa-pattern-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.2rem 1rem;
+}
+
+.dsa-pattern-pick .lib-option {
+  flex-direction: row;
+}
+
+.dsa-primary-pick {
+  font-size: 0.9rem;
+}
+
+.dsa-form .dsa-pattern-pick label {
+  flex-direction: row;
+}
+
+/* ---- Problem page ---- */
+
+.dsa-problem-title {
+  margin: 0;
+}
+
+.dsa-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.8rem;
+  margin: 0.4rem 0;
+}
+
+.dsa-status-note {
+  min-height: 1.2em;
+  font-size: 0.9rem;
+}
+
+.dsa-link-line {
+  margin: 0.3rem 0;
+  overflow-wrap: anywhere;
+}
+
+.dsa-subheading {
+  margin: 1rem 0 0.4rem;
+  font-size: 1rem;
+}
+
+.dsa-attempt-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.8rem;
+  margin: 0 0 0.3rem;
+}
+
+.dsa-attempt-notes summary {
+  cursor: pointer;
+}
+
+.dsa-attempt-notes h4 {
+  margin: 0.5rem 0 0.1rem;
+  font-size: 0.9rem;
+}
+
+.dsa-attempt-notes p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.dsa-not-found {
+  margin: 1rem 0;
+}
