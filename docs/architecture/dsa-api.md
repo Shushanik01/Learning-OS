@@ -268,7 +268,7 @@ PATCH and DELETE are not logged.
 Folder `frontend/src/features/dsa/`. English UI text, like the rest of the app.
 
 - **`dsaApi.ts`** (RTK Query, injected into `services/api.ts`): every route of §6, plus
-  `renamePattern`, `movePattern` and `deletePattern`, which call the topic routes with
+  `renameDsaPattern`, `moveDsaPattern` and `deleteDsaPattern`, which call the topic routes with
   `topicId`. Tags: `DsaSummary`, `DsaPattern`, `DsaProblem` (a `LIST` id plus one per id). Any
   problem or attempt change invalidates `DsaSummary`, `DsaPattern` (the counts) and the touched
   `DsaProblem` ids plus `LIST`. Pattern changes also invalidate the `Topic` tags the directions
@@ -355,3 +355,10 @@ Folder `frontend/src/features/dsa/`. English UI text, like the rest of the app.
   progress, which says nothing about problems. Nothing shows it today; the Dashboard (Phase 8)
   should use `DsaSummary` for DSA instead.
 - Dashboard quick action "Add DSA Problem" (Phase 8).
+- "Back to problems" on the problem page opens plain `/dsa`, so the list filters are lost.
+- Editing an attempt works in whole minutes: a stored 90 s shows as 2 min and is only
+  rewritten if the user changes it.
+- PATCH of a problem sets `updated_at` by hand when only its pattern links change (Prisma
+  skips an UPDATE whose fields are all unchanged); a DB test covers it.
+- The frontend bundle is over Vite's 500 kB warning; route-level code splitting belongs to the
+  Phase 10 performance work.

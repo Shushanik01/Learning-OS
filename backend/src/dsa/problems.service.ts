@@ -128,10 +128,14 @@ export class ProblemsService {
         });
 
         await this.changeLinks(tx, id, current.patterns, dto);
+        // The links live in another table. When a PATCH changes only them, every field below is
+        // undefined and Prisma skips the UPDATE, so `updated_at` would not move. Set it by hand.
+        const linksTouched = dto.patternIds !== undefined || dto.primaryPatternId !== undefined;
 
         const updated = await tx.dsaProblem.update({
           where: { id },
           data: {
+            ...(linksTouched && { updatedAt: new Date() }),
             title: dto.title,
             difficulty: dto.difficulty,
             status: dto.status,

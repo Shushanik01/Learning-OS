@@ -90,7 +90,14 @@ export function PatternRow({ pattern, directionId, index, count, requestFocus, o
         />
       ) : (
         <div className="lib-card-actions">
-          <Link className="dsa-link-button" to={`/dsa?patternId=${encodeURIComponent(pattern.id)}`} aria-label={`Problems of ${pattern.name}`}>
+          {/* The Patterns tab (and this link) unmounts when the Problems tab opens, so the
+              link asks DsaTabs to put keyboard focus on the Problems tab instead of losing it. */}
+          <Link
+            className="dsa-link-button"
+            to={`/dsa?patternId=${encodeURIComponent(pattern.id)}`}
+            state={{ focusTab: 'problems' }}
+            aria-label={`Problems of ${pattern.name}`}
+          >
             Problems
           </Link>
           <StartSessionButton

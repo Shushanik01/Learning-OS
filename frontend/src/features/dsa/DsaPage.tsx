@@ -1,5 +1,5 @@
-import { type KeyboardEvent, useRef } from 'react'
-import { useSearchParams } from 'react-router'
+import { type KeyboardEvent, useEffect, useRef } from 'react'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { ApiErrorMessage } from '../../components/ApiErrorMessage.tsx'
 import { normalizeApiError } from '../../services/api-error.ts'
 import { useGetDirectionBySlugQuery } from '../directions/directionsApi.ts'
@@ -38,6 +38,20 @@ function DsaTabs({ directionId }: DsaTabsProps) {
   const tabParam = params.get('tab')
   const active: TabId = TABS.find((tab) => tab.id === tabParam)?.id ?? DEFAULT_TAB
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
+  const location = useLocation()
+  const navigate = useNavigate()
+
+  // A link that switches tabs from inside a panel (the pattern row's "Problems") unmounts the
+  // element that had focus. It sends { focusTab } in the navigation state, and focus moves to
+  // that tab, so keyboard and screen reader users stay in place. location.key changes on every
+  // navigation, so the same link works again later.
+  useEffect(() => {
+    const focusTab = (location.state as { focusTab?: string } | null)?.focusTab
+    if (focusTab === undefined || focusTab !== active) return
+    tabRefs.current[TABS.findIndex((tab) => tab.id === active)]?.focus()
+    // Used once: the browser keeps history state across a reload, and focus must not jump then.
+    void navigate({ search: location.search }, { replace: true, state: null })
+  }, [location.key, location.state, location.search, active, navigate])
 
   function select(id: TabId) {
     // A normal navigation (not replace): Back returns to the previous tab. The other keys, the

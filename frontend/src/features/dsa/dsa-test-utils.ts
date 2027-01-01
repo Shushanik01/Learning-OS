@@ -169,6 +169,9 @@ export function startDsaBackend(options: DsaBackendOptions = {}) {
   const find = (id: string) => state.problems.find((problem) => problem.id === id)
   const notFound = (what: string) => json(404, { statusCode: 404, code: 'NOT_FOUND', message: `${what} not found`, requestId: 'r1' })
 
+  const titleTaken = () =>
+    json(409, { statusCode: 409, code: 'PROBLEM_TITLE_TAKEN', message: 'A problem with this title already exists.', requestId: 'r1' })
+
   function patternsWithCounts(): DsaPattern[] {
     return state.patterns.map((pattern, index) => {
       const linked = state.problems.filter((problem) => problem.patterns.some((ref) => ref.id === pattern.id))
@@ -255,9 +258,7 @@ export function startDsaBackend(options: DsaBackendOptions = {}) {
     },
     'POST /api/dsa/problems': async (request) => {
       const body = await bodyOf(request)
-      if (String(body.title).toLowerCase() === 'duplicate') {
-        return json(409, { statusCode: 409, code: 'PROBLEM_TITLE_TAKEN', message: 'A problem with this title already exists.', requestId: 'r1' })
-      }
+      if (String(body.title).toLowerCase() === 'duplicate') return titleTaken()
       state.created += 1
       const ids = body.patternIds as string[]
       const problem = makeProblem({
@@ -280,6 +281,7 @@ export function startDsaBackend(options: DsaBackendOptions = {}) {
       const problem = find(id)
       if (!problem) return notFound('Problem')
       const { patternIds, primaryPatternId, ...rest } = await bodyOf(request)
+      if (String(rest.title).toLowerCase() === 'duplicate') return titleTaken()
       Object.assign(problem, rest)
       if (patternIds) {
         problem.patterns = (patternIds as string[]).map((patternId) => {

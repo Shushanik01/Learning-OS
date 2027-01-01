@@ -44,6 +44,8 @@ describe('Patterns tab rows', () => {
 
     expect(currentUrl()).toBe(`/dsa?patternId=${ARRAYS}`)
     expect(screen.getByRole('tab', { name: 'Problems' })).toHaveAttribute('aria-selected', 'true')
+    // The link's tab is gone, so focus must land on the Problems tab, not on the page body.
+    expect(screen.getByRole('tab', { name: 'Problems' })).toHaveFocus()
     expect(await screen.findByRole('link', { name: 'Valid Anagram' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Longest Substring/ })).toBeNull()
     expect(callsTo(backend.calls, 'GET /api/dsa/problems').at(-1)?.url.searchParams.get('patternId')).toBe(ARRAYS)
@@ -164,12 +166,11 @@ describe('Patterns tab Delete', () => {
   })
 
   it('asks first, then deletes a pattern without problems', async () => {
-    const { backend, user } = await openPatterns()
+    const { backend, user } = await openPatterns({ problems: [makeProblem({ id: uuid(1001), title: 'Only', patternIds: [ARRAYS] })] })
 
     await user.click(within(row('Two Pointers')).getByRole('button', { name: 'Delete Two Pointers' }))
     const confirm = await screen.findByRole('group', { name: 'Confirm deleting Two Pointers' })
     expect(confirm).toHaveTextContent('Delete the pattern "Two Pointers"?')
-    // A problem that has Two Pointers as its second pattern still blocks it (see below); this one has none.
     await user.click(within(confirm).getByRole('button', { name: 'Yes, delete' }))
 
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Two Pointers' })).toBeNull())

@@ -37,7 +37,8 @@ Error body (already produced by GlobalExceptionFilter):
 
 ## Fixed directions
 A migration (written by the orchestrator) adds `learning_directions.slug` (nullable, unique,
-`^[a-z0-9]+(-[a-z0-9]+)*$`) and inserts the 8 fixed directions:
+`^[a-z0-9]+(-[a-z0-9]+)*$`) and inserts 8 fixed directions; the DSA migration
+(`20261231100000_dsa`) adds the ninth, `dsa`. In sidebar order:
 
 | slug                   | name                   |
 |------------------------|------------------------|
@@ -46,6 +47,7 @@ A migration (written by the orchestrator) adds `learning_directions.slug` (nulla
 | cloud-devops           | Cloud & DevOps         |
 | system-design          | System Design          |
 | cs-fundamentals        | CS Fundamentals        |
+| dsa                    | Data Structures & Algorithms |
 | cyber-security         | Cyber Security         |
 | mathematics            | Mathematics            |
 | computational-thinking | Computational Thinking |
@@ -122,6 +124,15 @@ interface Topic {
 ```
 
 ## Topic routes
+The topics of the `dsa` direction are the DSA patterns ([dsa-api.md](dsa-api.md) section 6), so
+three routes have an extra rule for them:
+
+| Route | Rule for `dsa` |
+|---|---|
+| POST /api/learning-directions/:directionId/topics | 409 `DSA_TOPICS_ARE_PATTERNS` (patterns are created with POST /api/dsa/patterns) |
+| POST /api/topics/:id/move | `parentTopicId` not null: 409 `PATTERN_STAYS_TOP_LEVEL` |
+| DELETE /api/topics/:id | a pattern that still has problems: 409 `PATTERN_HAS_PROBLEMS` (checked first; the foreign-key error of a racing link gets the same answer); otherwise the pattern is deleted with its topic |
+
 | Method | Path | Body / query | Success | Errors |
 |---|---|---|---|---|
 | GET | /api/learning-directions/:directionId/topics | — | 200 `Topic[]` (flat; ordered by sortOrder ASC, name ASC, id ASC — the client builds the tree from parentTopicId) | 404 direction |
@@ -157,6 +168,9 @@ uses the normal Prisma client. Record ONLY:
 - TOPIC_CREATED, TOPIC_DELETED, TOPIC_STATUS_CHANGED (metadata `{ from, to }`) (entityType `topic`)
 - NOTE_CREATED, NOTE_DELETED (entityType `note`)
 - RESOURCE_CREATED, RESOURCE_DELETED (entityType `resource`)
+- DSA_PATTERN_CREATED (entityType `dsa_pattern`), DSA_PROBLEM_CREATED, DSA_PROBLEM_DELETED,
+  DSA_PROBLEM_STATUS_CHANGED, DSA_ATTEMPT_LOGGED (entityType `dsa_problem`);
+  see [dsa-api.md](dsa-api.md) section 9
 description: short English sentence with the title/name, e.g. `Created topic "Linked lists"`.
 Never put note content, URLs or descriptions into description/metadata.
 
@@ -259,7 +273,9 @@ only if the protocol is http/https.
 ---------------------------------------------------------------------------
 # Frontend wiring
 - `services/api.ts` tagTypes: `['Direction', 'Topic', 'Note', 'Resource', 'Tag']`.
-- `app/navigation.ts`: items of the 8 fixed sections carry `directionSlug`.
+- `app/navigation.ts`: items of 8 fixed sections carry `directionSlug`. The `dsa` item does
+  not: /dsa opens the DSA page (`features/dsa/DsaPage.tsx`), not DirectionPage
+  ([dsa-api.md](dsa-api.md) section 10).
 - Router: those 8 paths render `features/directions/DirectionPage.tsx` with the slug;
   `/notes` -> `features/notes/NotesPage.tsx`, `/resources` -> `features/resources/ResourcesPage.tsx`,
   `/settings` -> `features/settings/SettingsPage.tsx` (Tags management section for now).
